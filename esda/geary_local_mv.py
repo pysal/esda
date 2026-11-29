@@ -148,11 +148,13 @@ class Geary_Local_MV(BaseEstimator):
 
         # Reorganize data
         temp = pd.DataFrame(gs).T
-        adj_list_gs = temp.groupby(by=adj_list.focal.values).sum()
-        # Rearrange data based on w id order
-        adj_list_gs["w_order"] = w.id_order
-        adj_list_gs.sort_values(by="w_order", inplace=True)
-        adj_list_gs.drop(columns=["w_order"], inplace=True)
+        # Align to w id order by label (groupby sorts by id, which need not
+        # match id_order); dropped islands have no rows and get 0
+        adj_list_gs = (
+            temp.groupby(by=adj_list.focal.values)
+            .sum()
+            .reindex(w.id_order, fill_value=0)
+        )
         localG = np.array(adj_list_gs.sum(axis=1, numeric_only=True) / k)
 
         return localG
