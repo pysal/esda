@@ -38,6 +38,10 @@ class Geary:
                      uses ``'directed'``. See
                      ``esda.significance.calculate_significance()`` for the
                      options.
+    rng            : {None, int, numpy.random.Generator}, optional
+                     seed or random number generator used to draw the
+                     permutations, passed to :func:`numpy.random.default_rng`.
+                     If None (default), fresh entropy is drawn from the OS.
 
     Attributes
     ----------
@@ -107,7 +111,15 @@ class Geary:
 
     """
 
-    def __init__(self, y, w, transformation="r", permutations=999, alternative=None):
+    def __init__(
+        self,
+        y,
+        w,
+        transformation="r",
+        permutations=999,
+        alternative=None,
+        rng=None,
+    ):
         if not isinstance(w, weights.W | graph.Graph):
             raise TypeError(
                 "w must be a libpysal.weights.W or libpysal.graph.Graph object, "
@@ -147,9 +159,8 @@ class Geary:
             self.p_rand = stats.norm.cdf(self.z_rand)
 
         if permutations:
-            sim = [
-                self.__calc(np.random.permutation(self.y)) for i in range(permutations)
-            ]
+            rng = np.random.default_rng(rng)
+            sim = [self.__calc(rng.permutation(self.y)) for i in range(permutations)]
             self.sim = sim = np.array(sim)
             self.p_sim = calculate_significance(
                 self.C, sim, alternative=_resolve_alternative(alternative)

@@ -17,6 +17,7 @@ class Geary_Local_MV(BaseEstimator):
         permutations=999,
         drop_islands=True,
         alternative=None,
+        rng=None,
     ):
         """
         Initialize a Local_Geary_MV estimator
@@ -40,6 +41,11 @@ class Geary_Local_MV(BaseEstimator):
                            ``DeprecationWarning`` and uses ``'directed'``. See
                            ``esda.significance.calculate_significance()`` for
                            the options.
+        rng              : {None, int, numpy.random.Generator}, optional
+                           seed or random number generator used to draw the
+                           conditional permutations, passed to
+                           :func:`numpy.random.default_rng`. If None (default),
+                           fresh entropy is drawn from the OS.
 
         Attributes
         ----------
@@ -55,6 +61,7 @@ class Geary_Local_MV(BaseEstimator):
         self.permutations = permutations
         self.drop_islands = drop_islands
         self.alternative = alternative
+        self.rng = rng
 
     def fit(self, variables):
         """
@@ -83,11 +90,11 @@ class Geary_Local_MV(BaseEstimator):
         >>> w = libpysal.weights.Queen.from_dataframe(guerry_ds, use_index=False)
         >>> x1 = guerry_ds['Donatns']
         >>> x2 = guerry_ds['Suicids']
-        >>> lG_mv = Geary_Local_MV(connectivity=w).fit([x1, x2])
+        >>> lG_mv = Geary_Local_MV(connectivity=w, rng=1).fit([x1, x2])
         >>> lG_mv.localG[0:5]
         array([0.15381853, 0.30355953, 2.95472008, 0.12313959, 0.38795991])
-        >>> lG_mv.p_sim[0:5]  # doctest: +SKIP
-        array([0.012, 0.004, 0.016, 0.021, 0.252])
+        >>> lG_mv.p_sim[0:5]
+        array([0.016, 0.001, 0.018, 0.02 , 0.24 ])
         """
 
         self.variables = check_array(
@@ -118,7 +125,7 @@ class Geary_Local_MV(BaseEstimator):
         self.localG = stat(variables, zvariables, w, self.drop_islands)
 
         if permutations:
-            self._crand(zvariables)
+            self._crand(zvariables, np.random.default_rng(self.rng))
             self.p_sim = calculate_significance(
                 self.localG,
                 self.Gs,
@@ -176,7 +183,7 @@ class Geary_Local_MV(BaseEstimator):
 
         return localG
 
-    def _crand(self, zvariables):
+    def _crand(self, zvariables, rng):
         """
         conditional randomization
 
@@ -198,7 +205,7 @@ class Geary_Local_MV(BaseEstimator):
             else self.w.cardinalities.max() + 1
         )
         nn = self.n - 1
-        rids = np.array([np.random.permutation(nn)[0:k] for i in prange])
+        rids = np.array([rng.permutation(nn)[0:k] for i in prange])
         ids = np.arange(self.w.n)
         if isinstance(self.w, weights.W):
             ido = self.w.id_order
@@ -210,7 +217,7 @@ class Geary_Local_MV(BaseEstimator):
 
         for i in range(self.w.n):
             idsi = ids[ids != i]
-            np.random.shuffle(idsi)
+            rng.shuffle(idsi)
             vars_rand = []
             for j in range(nvars):
                 vars_rand.append(zvariables[j][idsi[rids[:, 0 : wc[i]]]])
