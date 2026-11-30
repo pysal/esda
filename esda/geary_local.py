@@ -202,9 +202,13 @@ class Geary_Local(BaseEstimator):
         adj_list_gs.columns = ["gs", "ID"]
         adj_list_gs = adj_list_gs.groupby(by="ID").sum()
         if isinstance(w, weights.W):
-            # Rearrange data based on w id order
-            adj_list_gs["w_order"] = w.id_order
-            adj_list_gs.sort_values(by="w_order", inplace=True)
+            # Align to w id order by label (groupby sorts by id, which need
+            # not match id_order); dropped islands have no rows and get 0
+            adj_list_gs = adj_list_gs.reindex(w.id_order, fill_value=0)
+        else:
+            # Align to the Graph's unique_ids order (groupby sorts by id);
+            # dropped islands have no rows and get 0
+            adj_list_gs = adj_list_gs.reindex(w.unique_ids, fill_value=0)
 
         localG = adj_list_gs.gs.values
 
