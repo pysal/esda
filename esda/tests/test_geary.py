@@ -42,8 +42,7 @@ class TestGeary:
         np.testing.assert_allclose(c.p_rand, 1.6424069196305004e-06)
         np.testing.assert_allclose(c.z_rand, -4.652156651668989)
 
-        np.random.seed(12345)
-        c = geary.Geary(self.y, w, permutations=999)
+        c = geary.Geary(self.y, w, permutations=999, rng=12345)
         np.testing.assert_allclose(c.C, 0.5154408058652411)
         np.testing.assert_allclose(c.EC, 1.0)
         np.testing.assert_allclose(c.VC_norm, 0.011403109626468939)
@@ -55,7 +54,28 @@ class TestGeary:
         np.testing.assert_allclose(c.p_rand, 1.6424069196305004e-06)
         np.testing.assert_allclose(c.z_rand, -4.652156651668989)
 
-        np.testing.assert_allclose(c.EC_sim, 0.9981883958193233)
-        np.testing.assert_allclose(c.VC_sim, 0.010631247074115058)
+        np.testing.assert_allclose(c.EC_sim, 1.0000398744630914)
+        np.testing.assert_allclose(c.VC_sim, 0.00976289417812556)
         np.testing.assert_allclose(c.p_sim, 0.001)
-        np.testing.assert_allclose(c.p_z_sim, 1.4207015378575605e-06)
+        np.testing.assert_allclose(c.p_z_sim, 4.6836730399490443e-07)
+
+    @parametrize_w
+    def test_rng_reproducible(self, w):
+        a = geary.Geary(self.y, w, permutations=99, rng=7)
+        b = geary.Geary(self.y, w, permutations=99, rng=7)
+        np.testing.assert_array_equal(a.sim, b.sim)
+        assert a.p_sim == b.p_sim
+
+    @parametrize_w
+    def test_rng_generator(self, w):
+        a = geary.Geary(self.y, w, permutations=99, rng=np.random.default_rng(7))
+        b = geary.Geary(self.y, w, permutations=99, rng=7)
+        np.testing.assert_array_equal(a.sim, b.sim)
+
+    @parametrize_w
+    def test_rng_ignores_global_state(self, w):
+        np.random.seed(0)
+        a = geary.Geary(self.y, w, permutations=99, rng=7)
+        np.random.seed(1)
+        b = geary.Geary(self.y, w, permutations=99, rng=7)
+        np.testing.assert_array_equal(a.sim, b.sim)
