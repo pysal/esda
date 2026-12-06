@@ -109,18 +109,6 @@ class TestMoran:
         # m4 = moran.Moran_Local_BV(self.x, self.y, self.w)
         np.testing.assert_allclose(m1.z, m3.z, atol=ATOL, rtol=RTOL)
 
-    @pytest.mark.skip("This function is being deprecated in the next release.")
-    def test_by_col(self):
-        from libpysal.io import geotable as pdio
-
-        df = pdio.read_files(libpysal.examples.get_path("sids2.dbf"))
-        w = libpysal.io.open(libpysal.examples.get_path("sids2.gal")).read()
-        mi = moran.Moran.by_col(df, ["SIDR74"], w=w, two_tailed=False)
-        sidr = np.unique(mi.SIDR74_moran.values).item()
-        pval = np.unique(mi.SIDR74_p_sim.values).item()
-        np.testing.assert_allclose(sidr, 0.24772519320480135, atol=ATOL, rtol=RTOL)
-        np.testing.assert_allclose(pval, 0.001)
-
     @parametrize_sac
     def test_plot_simulation(self, w):
         pytest.importorskip("seaborn")
@@ -308,19 +296,6 @@ class TestMoranRate:
         mi = moran.Moran_Rate(self.e, self.b, w, two_tailed=False)
         np.testing.assert_allclose(mi.I, 0.16622343552567395, rtol=RTOL, atol=ATOL)
         np.testing.assert_allclose(mi.p_norm, 0.004191499504892171)
-
-    @pytest.mark.skip("This function is being deprecated in the next release.")
-    def test_by_col(self):
-        from libpysal.io import geotable as pdio
-
-        df = pdio.read_files(libpysal.examples.get_path("sids2.dbf"))
-        mi = moran.Moran_Rate.by_col(
-            df, ["SID79"], ["BIR79"], w=self.w, two_tailed=False
-        )
-        sidr = np.unique(mi["SID79-BIR79_moran_rate"].values).item()
-        pval = np.unique(mi["SID79-BIR79_p_sim"].values).item()
-        np.testing.assert_allclose(sidr, 0.16622343552567395, rtol=RTOL, atol=ATOL)
-        np.testing.assert_allclose(pval, 0.008)
 
     @parametrize_sids
     def test_rng_reproducibility(self, w):
@@ -678,24 +653,6 @@ class TestMoranLocal:
         np.testing.assert_allclose(lm.z_sim[0], -0.6990291160835514)
         np.testing.assert_allclose(lm.p_z_sim[0], 0.24226691753791396)
 
-    @pytest.mark.skip("This function is being deprecated in the next release.")
-    def test_by_col(self):
-        import pandas as pd
-
-        df = pd.DataFrame(self.y, columns=["z"])
-        lm = moran.Moran_Local.by_col(
-            df,
-            ["z"],
-            w=self.w,
-            transformation="r",
-            permutations=99,
-            outvals=["z_sim", "p_z_sim"],
-            keep_simulations=True,
-            seed=SEED,
-        )
-        np.testing.assert_allclose(lm.z_z_sim[0], -0.6990291160835514)
-        np.testing.assert_allclose(lm.z_p_z_sim[0], 0.24226691753791396)
-
     @parametrize_desmith
     def test_local_moments(self, w):
         lm = moran.Moran_Local(
@@ -882,29 +839,6 @@ class TestMoranLocalBV:
         np.testing.assert_allclose(two_sided_keep.p_sim, two_sided_drop.p_sim)
         assert not np.allclose(directed_keep.p_sim, two_sided_keep.p_sim)
 
-    @pytest.mark.skip("This function is being deprecated in the next release.")
-    def test_by_col(self):
-        from libpysal.io import geotable as pdio
-
-        df = pdio.read_files(libpysal.examples.get_path("sids2.dbf"))
-        moran.Moran_Local_BV.by_col(
-            df,
-            ["SIDR74", "SIDR79"],
-            w=self.w,
-            inplace=True,
-            outvals=["z_sim", "p_z_sim"],
-            transformation="r",
-            permutations=99,
-            keep_simulations=True,
-            seed=SEED,
-        )
-        bvstats = df["SIDR79-SIDR74_moran_local_bv"].values
-        bvz = df["SIDR79-SIDR74_z_sim"].values
-        bvzp = df["SIDR79-SIDR74_p_z_sim"].values
-        np.testing.assert_allclose(bvstats[0], 1.4649221250620736)
-        np.testing.assert_allclose(bvz[0], 1.7900932313425777, 5)
-        np.testing.assert_allclose(bvzp[0], 0.036719462378528744, 5)
-
     @parametrize_sids
     def test_labels(self, w):
         with pytest.WARN_ALT_HYPOTHESIS_DEPR:
@@ -1072,24 +1006,6 @@ class TestMoranLocalRate:
             )
         np.testing.assert_allclose(lm.z_sim[0], 0.02702781851384379, 7)
         np.testing.assert_allclose(lm.p_z_sim[0], 0.4892187730835096)
-
-    @pytest.mark.skip("This function is being deprecated in the next release.")
-    def test_by_col(self):
-        from libpysal.io import geotable as pdio
-
-        df = pdio.read_files(libpysal.examples.get_path("sids2.dbf"))
-        lm = moran.Moran_Local_Rate.by_col(
-            df,
-            ["SID79"],
-            ["BIR79"],
-            w=self.w,
-            outvals=["p_z_sim", "z_sim"],
-            transformation="r",
-            permutations=99,
-            seed=SEED,
-        )
-        np.testing.assert_allclose(lm["SID79-BIR79_z_sim"][0], 0.02702781851384379, 7)
-        np.testing.assert_allclose(lm["SID79-BIR79_p_z_sim"][0], 0.4892187730835096)
 
 
 def _fetch_map_string(m):
