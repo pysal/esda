@@ -11,7 +11,6 @@
 
    .. autosummary::
    
-      ~Moran_BV.by_col
       ~Moran_BV.plot_scatter
       ~Moran_BV.plot_simulation
    

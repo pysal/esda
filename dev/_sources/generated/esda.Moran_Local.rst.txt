@@ -11,7 +11,6 @@
 
    .. autosummary::
    
-      ~Moran_Local.by_col
       ~Moran_Local.explore
       ~Moran_Local.get_cluster_labels
       ~Moran_Local.plot

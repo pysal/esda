@@ -11,7 +11,6 @@
 
    .. autosummary::
    
-      ~MoranLocalConditional.by_col
       ~MoranLocalConditional.explore
       ~MoranLocalConditional.fit
       ~MoranLocalConditional.get_cluster_labels
