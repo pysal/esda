@@ -134,7 +134,7 @@ def completeness(a, b, local=False, base=numpy.e):
     >>> from geodatasets import get_path
     >>> ch1 = geopandas.read_file(get_path('geoda.charleston1'))
     >>> ch2 = geopandas.read_file(get_path('geoda.charleston2'))
-    >>> completeness(ch1, ch2)
+    >>> completeness(ch1, ch2)  # doctest: +FLOAT_CMP
     np.float64(0.7929256909435175)
     """
     a = _cast(a)
@@ -223,7 +223,7 @@ def overlay_entropy(a, b, standardize=True, local=False, base=numpy.e):
     >>> from geodatasets import get_path
     >>> ch1 = geopandas.read_file(get_path('geoda.charleston1'))
     >>> ch2 = geopandas.read_file(get_path('geoda.charleston2'))
-    >>> overlay_entropy(ch1, ch2)
+    >>> overlay_entropy(ch1, ch2)  # doctest: +FLOAT_CMP
     np.float64(9.50199583370311)
     """
     a = _cast(a)
