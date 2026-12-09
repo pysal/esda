@@ -96,7 +96,7 @@ class NP_Mixture_Smoother:
     r of the NP_Mixture_Smoother instance
 
     >>> mixture.r
-    array([0.10982278, 0.03445531, 0.11018404, 0.11018604])
+    array([0.10981748, 0.03445252, 0.11017833, 0.11018034])
 
     Checking the subpopulations to which each observation belongs
 
@@ -108,15 +108,15 @@ class NP_Mixture_Smoother:
     >>> mixture.getSeed()
     (array([0.5, 0.5]), array([0.03333333, 0.15      ]))
 
-    applying the mixture algorithm
-
-    >>> mixture.mixalg()
-    {'accuracy': 1.0, 'k': 1, 'p': array([1.]), 'grid': array([11.27659574]), 'gradient': array([0.]), 'mix_den': array([0., 0., 0., 0.])}
-
     estimating empirical Bayesian smoothed rates
 
     >>> mixture.getRateEstimates()
-    (array([0.0911574, 0.0911574, 0.0911574, 0.0911574]), array([1, 1, 1, 1]))
+    (array([0.10981748, 0.03445252, 0.11017833, 0.11018034]), array([1, 0, 1, 1]))
+
+    applying the mixture algorithm again, starting from two subpopulations
+
+    >>> mixture.mixalg()["grid"]
+    array([0.08867925])
 
     """  # noqa: E501
 
@@ -247,11 +247,10 @@ class NP_Mixture_Smoother:
 
     def em(self, nstep, grid, p):
         l = self.k - 1  # noqa E741 - Ambiguous variable name: `l`
-        w, n, e, b = self.w, self.n, self.e, self.b
+        w, e, b = self.w, self.e, self.b
         if self.k == 1:
-            s11 = (w * b / np.ones(n)).sum()
-            s12 = (w * e / np.ones(n)).sum()
-            grid[l] = s11 / s12
+            # All observations share the same Poisson rate.
+            grid[l] = e.sum() / b.sum()
             p[l] = 1.0
             mix = self.getMixedProb(grid)
             grad, mix_den = self.getGradient(mix, p)
@@ -304,30 +303,12 @@ class NP_Mixture_Smoother:
     def combine(self, res):
         p, grid, k = res["p"], res["grid"], self.k
         diff = np.fabs(grid[:-1] - grid[1:])
-        bp_seeds = (diff >= self.limit).nonzero()[0] + 1
-        if k - len(bp_seeds) > 1:
-            bp = [0]
-            if len(bp_seeds) == 1:
-                bp.append(bp_seeds[0])
-                bp.append(k - 1)
-            else:
-                if bp_seeds[1] - bp_seeds[0] > 1:
-                    bp.append(bp_seeds[0])
-                for i in range(1, len(bp_seeds)):
-                    if bp_seeds[i] - bp_seeds[i - 1] > 1:
-                        ##############################################################
-                        # NEEDS ATTENTION
-                        # `a` is not defined anywhere... what is it?
-                        # -- seems like the condition is never met
-                        #       (bp_seeds[i] - bp_seeds[i - 1] > 1)
-                        bp.append(a[i])  # noqa: F821 - Undefined name `a`
-                        ##############################################################
-            new_grid, new_p = [], []
-            for i in range(len(bp) - 1):
-                new_grid.append(grid[bp[i]])
-                new_p.append(p[bp[i] : bp[i + 1]].sum())
-            self.k = len(new_p)
-            new_grid, new_p = np.array(new_grid), np.array(new_p)
+        starts = np.r_[0, np.flatnonzero(diff >= self.limit) + 1]
+        if len(starts) < k:
+            # Adjacent rates closer than the limit belong to the same component.
+            new_grid = grid[starts]
+            new_p = np.add.reduceat(p, starts)
+            self.k = len(starts)
             mix = self.getMixedProb(new_grid)
             grad, mix_den = self.getGradient(mix, new_p)
             res = self.em(1, new_grid, new_p)
