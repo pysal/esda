@@ -21,7 +21,7 @@ def _passthrough(sequence):
 def _resolve_metric(X, coordinates, metric):
     """
     Provide a distance function that you can use
-    to find the distance betwen arbitrary points.
+    to find the distance between arbitrary points.
     """
     if callable(metric):
         distance_func = metric

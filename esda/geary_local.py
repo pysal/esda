@@ -181,7 +181,7 @@ class Geary_Local(BaseEstimator):
 
     @staticmethod
     def _statistic(x, w, drop_islands):
-        # Caclulate z-scores for x
+        # Calculate z-scores for x
         zscore_x = (x - np.mean(x)) / np.std(x)
         # Create focal (xi) and neighbor (zi) values
         if isinstance(w, weights.W):

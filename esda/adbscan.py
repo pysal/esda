@@ -157,7 +157,7 @@ class ADBSCAN(_ClusterMixin, _BaseEstimator):
 
     def fit(self, X, y=None, sample_weight=None, xy=["X", "Y"]):  # noqa: ARG002 - unused method argument
         """
-        Perform ADBSCAN clustering from fetaures
+        Perform ADBSCAN clustering from features
         ...
 
         Parameters

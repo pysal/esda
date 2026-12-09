@@ -261,7 +261,7 @@ def boundary_silhouette(
     ----------
     data    :   (N_obs,P) numpy array
                 an array of covariates to analyze. Each row should be one
-                observation, and each clumn should be one feature.
+                observation, and each column should be one feature.
     labels  :   (N_obs,) array of labels
                 the labels corresponding to the group each observation is assigned.
     W       :   libpysal.weights.W | libpysal.graph.Graph
@@ -314,7 +314,7 @@ def boundary_silhouette(
         if drop_islands:
             alist = W.adjacency.drop(W.isolates).reset_index()
         else:
-            alist = W.adjacancy.reset_index()
+            alist = W.adjacency.reset_index()
         index = W.unique_ids
     labels = np.asarray(labels)
     if callable(metric):

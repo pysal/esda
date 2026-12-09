@@ -360,7 +360,7 @@ def indirect_age_standardization(e, b, s_e, s_b, n, alpha=0.05):
     and event. Standard population is a reference population-at-risk (e.g.,
     population distribution for the U.S.) whose age distribution can be used as a
     benchmarking point for comparing age distributions across regions (e.g.,
-    popoulation distribution for Arizona and California). When the same concept is
+    population distribution for Arizona and California). When the same concept is
     applied to the event variable, we call it standard event (e.g., the number of
     cancer patients in the U.S.). Two additional arrays including standard population
     and event are created.
@@ -857,7 +857,7 @@ class Spatial_Rate:
 
 
 class Kernel_Smoother:
-    """Kernal smoothing
+    """Kernel smoothing
 
     Parameters
     ----------
@@ -1096,7 +1096,7 @@ class Spatial_Median_Rate:
     aw          : array (n, 1)
                   auxiliary weight variable measured across n spatial units
     iteration   : integer
-                  the number of interations
+                  the number of iterations
 
     Attributes
     ----------
@@ -1154,7 +1154,7 @@ class Spatial_Median_Rate:
            2.98436066e-05, 2.76406686e-05, 3.10159267e-05, 2.94788171e-05,
            2.99460806e-05, 2.96981070e-05])
 
-    Computing spatial median rates by using the base variable as auxilliary weights
+    Computing spatial median rates by using the base variable as auxiliary weights
     without iteration
 
     >>> smr2 = Spatial_Median_Rate(stl_e,stl_b,stl_w,aw=stl_b)
@@ -1167,7 +1167,7 @@ class Spatial_Median_Rate:
            4.46449551e-05, 3.61363528e-05, 3.61363528e-05, 4.46449551e-05,
            5.77412020e-05, 4.03987355e-05])
 
-    Recomputing spatial median rates by using the base variable as auxilliary weights
+    Recomputing spatial median rates by using the base variable as auxiliary weights
     with 5 iterations
 
     >>> smr3 = Spatial_Median_Rate(stl_e,stl_b,stl_w,aw=stl_b,iteration=5)
@@ -1290,7 +1290,7 @@ class Spatial_Filtering:
 
     >>> sf = Spatial_Filtering(bbox,d,stl_e,stl_b,10,10,pop=600000)
 
-    Checking the size of the reulting array including the rates
+    Checking the size of the resulting array including the rates
 
     >>> sf.r.shape
     (100,)

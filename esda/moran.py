@@ -1066,7 +1066,7 @@ class Moran_Local:
     seI_sim : array
         (if permutations>0)
         standard deviations of Is under permutations.
-    z_sim : arrray
+    z_sim : array
         (if permutations>0)
         standardized Is based on permutations
     p_z_sim : array
@@ -1416,7 +1416,7 @@ class Moran_Local:
             Column name containing mask region of interest, by default None
         mask: str, float, int, optional
             Identifier or name of the region to highlight, by default None
-            Use the same dtype to specifiy as in original dataset.
+            Use the same dtype to specify as in original dataset.
         mask_color: str, optional
             Color of mask, by default '#636363'.
         quadrant : int, optional
@@ -1557,7 +1557,7 @@ class Moran_Local_BV:
     seI_sim: array
         (if permutations>0)
         standard deviations of Is under permutations.
-    z_sim  : arrray
+    z_sim  : array
         (if permutations>0)
         standardized Is based on permutations
     p_z_sim: array
@@ -1825,7 +1825,7 @@ class Moran_Local_BV:
             Column name containing mask region of interest, by default None
         mask: str, float, int, optional
             Identifier or name of the region to highlight, by default None
-            Use the same dtype to specifiy as in original dataset.
+            Use the same dtype to specify as in original dataset.
         mask_color: str, optional
             Color of mask, by default '#636363'.
         quadrant : int, optional
@@ -2039,7 +2039,7 @@ class Moran_Local_Rate(Moran_Local):
 
 
 def _viz_local_moran(moran_local, gdf, crit_value, method, **kwargs):
-    """Common helper for local Moran's I vizualization
+    """Common helper for local Moran's I visualization
 
     Parameters
     ----------
@@ -2065,7 +2065,7 @@ def _viz_local_moran(moran_local, gdf, crit_value, method, **kwargs):
         from matplotlib import colors
     except ImportError as err:
         raise ImportError(
-            "matplotlib library must be installed to use the vizualization feature"
+            "matplotlib library must be installed to use the visualization feature"
         ) from err
 
     gdf = gdf.copy()
@@ -2330,7 +2330,7 @@ def _plot_combination(
         Column name containing mask region of interest. Default = None
     mask: str, float, int, optional
         Identifier or name of the region to highlight. Default = None
-        Use the same dtype to specifiy as in original dataset.
+        Use the same dtype to specify as in original dataset.
     mask_color: str, optional
         Color of mask. Default = '#636363'
     quadrant : int, optional
@@ -2507,7 +2507,7 @@ def _plot_combination(
         union = df_mask.dissolve().boundary
         union.plot(linewidth=2, ax=axs[1], color=mask_color)
 
-        # masking inside axs[2] or Chloropleth
+        # masking inside axs[2] or Choropleth
         union.plot(linewidth=2, ax=axs[2], color=mask_color)
 
     axs[0].spines[["right", "top"]].set_visible(False)

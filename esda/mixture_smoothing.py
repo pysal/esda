@@ -1,5 +1,5 @@
 """
-Emprical Bayesian smoother using non-parametric mixture models
+Empirical Bayesian smoother using non-parametric mixture models
 to specify the prior distribution of risks
 
 This module is a python translation of mixlag function
@@ -24,7 +24,7 @@ class NP_Mixture_Smoother:
     """Empirical Bayesian Rate Smoother Using Mixture Prior Distributions
     It goes through 1) defining an initial set of subpopulations,
     2) VEM algorithm to determine the number of major subpopulations,
-    3) EM algorithm, 4) combining simialr subpopulations, and 5) estimating
+    3) EM algorithm, 4) combining similar subpopulations, and 5) estimating
     EB rates from a mixture of prior distributions from subpopulation
     models.
 
@@ -42,7 +42,7 @@ class NP_Mixture_Smoother:
     numiter     : integer
                   the maximum number of iterations for VEM and EM loops
     limit       : float
-                  a parameter to cotrol the limit for combing subpopulation
+                  a parameter to control the limit for combing subpopulation
                   models
 
     Attributes
@@ -54,7 +54,7 @@ class NP_Mixture_Smoother:
     n           : integer
                   the number of observations
     w           : float
-                  a global weight value, 1 devided by n
+                  a global weight value, 1 divided by n
     k           : integer
                   the number of subpopulations
     acc         : float
@@ -80,7 +80,7 @@ class NP_Mixture_Smoother:
     >>> import numpy as np
     >>> from esda.mixture_smoothing import NP_Mixture_Smoother
 
-    creating an arrary including event values
+    creating an array including event values
 
     >>> e = np.array([10, 5, 12, 20])
 
