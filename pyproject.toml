@@ -109,6 +109,14 @@ lint.ignore = [
     "E402",  # Module level import not at top of cell
 ]
 
+[tool.codespell]
+skip = "./docs/source/user-guide/data/berlin-*,*.svg"
+ignore-regex = "[A-Za-z0-9+/\\\\]{100,}"
+ignore-words-list = [
+    "bloc",
+    "wih",
+]
+
 [tool.coverage.run]
 source = ["./esda"]
 

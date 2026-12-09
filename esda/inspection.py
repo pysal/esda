@@ -1,3 +1,5 @@
+from warnings import warn
+
 import numpy as np
 
 from .getisord import G_Local
@@ -22,7 +24,7 @@ class LocalCrossPlot:
     ----------
     connectivity : W | Graph, optional
         Spatial weights object aligned with the observed values.
-    permuations : int, default=999
+    permutations : int, default=999
         Number of random permutations used when fitting
         :class:`~esda.moran.Moran_Local` and
         :class:`~esda.getisord.G_Local`.
@@ -62,16 +64,20 @@ class LocalCrossPlot:
     def __init__(
         self,
         connectivity=None,
-        permuations=999,
+        permutations=999,
         star=False,
         n_jobs=-1,
         seed=None,
         island_weight=0,
         inference=None,
         a=2,
+        **kwargs,
     ):
         self.connectivity = connectivity
-        self.permutations = permuations
+        if "permuations" in kwargs:  # codespell:ignore
+            warn("use 'permutations' instead", DeprecationWarning, stacklevel=2)
+            permutations = kwargs.pop("permuations")  # codespell:ignore
+        self.permutations = permutations
         self.star = star
         self.n_jobs = n_jobs
         self.seed = seed

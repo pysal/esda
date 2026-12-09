@@ -116,7 +116,7 @@ class Geary_Local_MV(BaseEstimator):
 
         permutations = self.permutations
 
-        # Caclulate z-scores for input variables
+        # Calculate z-scores for input variables
         # to be used in _statistic and _crand
         zvariables = stats.zscore(variables, axis=1)
 

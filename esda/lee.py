@@ -33,7 +33,7 @@ class Spatial_Pearson(BaseEstimator):
         Attributes
         ----------
         association_: numpy.ndarray (2,2)
-                      array containg the estimated Lee spatial pearson correlation
+                      array containing the estimated Lee spatial pearson correlation
                       coefficients, where element [0,1] is the spatial correlation
                       coefficient, and elements [0,0] and [1,1] are the "spatial
                       smoothing factor"
@@ -134,7 +134,7 @@ class Spatial_Pearson_Local(BaseEstimator):
         Attributes
         ----------
         associations_: numpy.ndarray (n_samples,)
-                      array containg the estimated Lee spatial pearson correlation
+                      array containing the estimated Lee spatial pearson correlation
                       coefficients, where element [0,1] is the spatial correlation
                       coefficient, and elements [0,0] and [1,1] are the "spatial
                       smoothing factor"

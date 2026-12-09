@@ -169,7 +169,7 @@ def crand(
             "'lesser', 'directed', 'folded')"
         )
 
-    # paralellise over permutations?
+    # parallelise over permutations?
     if seed is None:
         seed = np.random.randint(12345, 12345000)
 

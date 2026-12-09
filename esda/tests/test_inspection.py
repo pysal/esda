@@ -30,7 +30,7 @@ def test_local_cross_plot_plot(w):
     y = _y()
     cross_plot = LocalCrossPlot(
         connectivity=w,
-        permuations=9,
+        permutations=9,
         n_jobs=1,
         seed=12345,
     ).fit(y)

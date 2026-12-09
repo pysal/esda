@@ -675,7 +675,7 @@ def moment_of_inertia_regions(
     pandas.Series or numpy.ndarray
         If `regions` is provided, returns a `pandas.Series` indexed
         by unique region IDs, containing moments per region. If `regions` is
-        omitted, retuns an `numpy.ndarray` of moments per geometry in `collection`.
+        omitted, returns an `numpy.ndarray` of moments per geometry in `collection`.
 
     Calculates the mass moment of inertia for regions defined by assignment of
     geometries in the collection.
@@ -690,7 +690,7 @@ def moment_of_inertia_regions(
     Notes
     -----
     See `moment_of_inertia` for an introduction. Note that moment of
-    intertia and second moment of area are used interchangeably in some
+    inertia and second moment of area are used interchangeably in some
     disciplines (see [1]_ and  [2]_). In this discussion "mass moment of
     inertia" is used to represent a weighted moment of inertia, and "second
     moment of area" is used for an unweighted moment of inertia. This
@@ -894,7 +894,7 @@ def moment_of_inertia_regions(
         geoms = ga[mask]
 
         if weights is None:
-            # Calcluate area moment of inertia per region
+            # Calculate area moment of inertia per region
             # Determine reference point for shifting, or use centroid
             if ref_pt is None:
                 # Use centroid

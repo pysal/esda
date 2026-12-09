@@ -203,7 +203,7 @@ def correlogram(
         outputs = _lowess_correlogram(y, xvals=support, **stat_kwargs)
     else:
         raise ValueError(
-            f"statistic must be a callable or 'lowess', recieved {statistic}"
+            f"statistic must be a callable or 'lowess', received {statistic}"
         )
 
     df = pd.DataFrame(outputs)
