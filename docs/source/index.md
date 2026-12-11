@@ -41,4 +41,3 @@ API reference <api>
 GitHub <https://github.com/pysal/esda>
 Changelog <https://github.com/pysal/esda/releases>
 ```
-
