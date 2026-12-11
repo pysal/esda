@@ -6,7 +6,7 @@ from sklearn.base import BaseEstimator
 from esda.crand import _prepare_univariate
 from esda.crand import crand as _crand_plus
 from esda.crand import njit as _njit
-from esda.join_counts import _warn_drop_islands
+from esda.join_counts import _check_symmetric, _warn_drop_islands
 
 PERMUTATIONS = 999
 
@@ -31,7 +31,7 @@ class Join_Counts_Local_MV(BaseEstimator):
         Parameters
         ----------
         connectivity : W | Graph
-            spatial weights instance as W or Graph aligned with y
+            spatial weights instance as W or Graph aligned with y (must be symmetric)
         permutations : int
             number of random permutations for calculation of pseudo p_values
         n_jobs : int
@@ -138,6 +138,7 @@ class Join_Counts_Local_MV(BaseEstimator):
             w.transform = "b"
         else:
             w = w.assign_self_weight(0).eliminate_zeros().transform("b")
+        _check_symmetric(w)
 
         self.n = len(variables[0])
         self.w = w

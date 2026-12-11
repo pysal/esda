@@ -2,15 +2,27 @@
 import numpy as np
 import pytest
 from libpysal import graph
+from libpysal.weights import KNN
 from libpysal.weights.util import lat2W
 
 from esda.join_counts_local_bv import Join_Counts_Local_BV
+
+_COORDS = np.array([(i, j) for i in range(4) for j in range(4)], dtype=float)
 
 parametrize_w = pytest.mark.parametrize(
     "w",
     [
         lat2W(4, 4),
         graph.Graph.from_W(lat2W(4, 4)),
+    ],
+    ids=["W", "Graph"],
+)
+
+parametrize_asym_w = pytest.mark.parametrize(
+    "w",
+    [
+        KNN.from_array(_COORDS, k=3),
+        graph.Graph.build_knn(_COORDS, k=3),
     ],
     ids=["W", "Graph"],
 )
@@ -45,3 +57,11 @@ class TestLocalJoinCountsBV:
         assert np.array_equal(
             ljc_bv_case2.LJC, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 0, 0, 2, 2]
         )
+
+    @parametrize_asym_w
+    @pytest.mark.parametrize("case", ["BJC", "CLC"])
+    def test_asymmetric_weights_raises(self, w, case):
+        with pytest.raises(NotImplementedError, match="asymmetric"):
+            Join_Counts_Local_BV(connectivity=w).fit(
+                self.x, self.z, case=case, permutations=0
+            )
