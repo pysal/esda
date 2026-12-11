@@ -32,6 +32,16 @@ def _warn_drop_islands(drop_islands):
         )
 
 
+def _check_symmetric(w):
+    """Raise NotImplementedError if spatial weights are asymmetric (GH198)."""
+    sparse = w.sparse
+    if (sparse != sparse.T).nnz:
+        raise NotImplementedError(
+            "Join count statistics are not implemented for asymmetric weights. "
+            "Symmetrize the weights before computing join counts."
+        )
+
+
 class Join_Counts:
     """Binary Join Counts
 
@@ -43,6 +53,7 @@ class Join_Counts:
                       binary variable measured across n spatial units
     w               : W | Graph
                       spatial weights instance as W or Graph aligned with y
+                      (must be symmetric)
     permutations    : int
                       number of random permutations for calculation of pseudo-p_values
 
@@ -163,10 +174,12 @@ class Join_Counts:
 
         if isinstance(w, W):
             w.transform = "b"  # ensure we have binary weights
+            _check_symmetric(w)
             self.w = w
             self.adj_list = self.w.to_adjlist(remove_symmetric=False, drop_islands=True)
         else:
             w = w.transform("b")
+            _check_symmetric(w)
             self.w = w
             self.adj_list = w.adjacency.drop(w.isolates).reset_index()
         self.y = y
