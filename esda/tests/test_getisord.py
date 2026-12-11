@@ -76,7 +76,8 @@ class TestGLocal:
 
     @parametrize_w
     @pytest.mark.xfail(
-        reason="Intermittently does not warn for W param; reason unknown; see gh#331"
+        reason="Intermittently does not warn for W param; reason unknown; see gh#331",
+        strict=False,
     )
     def test_star_row_standardized_warning(self, w):
         with (
@@ -87,7 +88,8 @@ class TestGLocal:
 
     @parametrize_w
     @pytest.mark.xfail(
-        reason="Intermittently does not warn for W param; reason unknown; see gh#331"
+        reason="Intermittently does not warn for W param; reason unknown; see gh#331",
+        strict=False,
     )
     def test_star_row_standardized_values(self, w):
         with (

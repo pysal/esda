@@ -63,10 +63,6 @@ tests = [
     "pytest-doctestplus",
     "pytest-xdist",
 ]
-dev = [
-    "ruff",
-    "pre-commit",
-]
 docs = [
     "mkdocs-jupyter",
     "myst_nb",
@@ -83,6 +79,12 @@ docs = [
 notebooks = [
     "matplotlib-scalebar",
     "watermark",
+]
+
+[dependency-groups]
+dev = [
+    "ruff",
+    "pre-commit",
 ]
 
 
@@ -125,10 +127,30 @@ exclude_lines = [
 ignore_errors = true
 omit = ["esda/tests/*", "docs/conf.py"]
 
-[tool.pytest.ini_options]
+[tool.pytest]
+minversion = "9.0"
+addopts = ["-ra"]
+testpaths = ["esda"]
+log_level = "INFO"
+strict = true
 filterwarnings = [
     "ignore:Geometry is in a geographic CRS",
     "ignore:divide by zero encountered",
     "ignore:invalid value encountered",
     "ignore:Numba not imported, so alpha shape construction may be slower",
 ]
+
+[tool.repo-review.ignore]
+# tests live inside the package (esda/tests), which PY005 does not detect
+PY005 = "Tests live in esda/tests (flat layout)"
+# single upload-artifact usage in build_docs.yml; no name collision possible
+GH104 = "Only one upload-artifact usage"
+# Phase 3 (planned): task runner, spell check, rST pygrep, markdown, zizmor
+PY007 = "Task runner not yet adopted"
+PC160 = "Spell checker not yet adopted"
+PC170 = "PyGrep hooks not yet adopted"
+PC180 = "Markdown formatter not yet adopted"
+SEC001 = "zizmor not yet adopted"
+# Phase 4 (planned): type checking
+MY100 = "Type checker not yet adopted"
+PC140 = "Type checker not yet adopted"

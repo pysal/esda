@@ -1,5 +1,24 @@
 files: "esda\/|docs\/"
+exclude: "^docs/source/user-guide/data/"
 repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: "v6.0.0"
+    hooks:
+      - id: check-added-large-files
+      - id: check-case-conflict
+      - id: check-merge-conflict
+      - id: check-toml
+      - id: check-yaml
+      - id: end-of-file-fixer
+      - id: mixed-line-ending
+      - id: trailing-whitespace
+
+  - repo: https://github.com/scientific-python/cookie
+    rev: "2026.08.14"
+    hooks:
+      - id: sp-repo-review
+        always_run: true
+
   - repo: https://github.com/astral-sh/ruff-pre-commit
     rev: "v0.16.10"
     hooks:
@@ -8,4 +27,6 @@ repos:
 
 ci:
   autofix_prs: false
+  autofix_commit_msg: "style: pre-commit fixes"
+  autoupdate_commit_msg: "chore(deps): update pre-commit hooks"
   autoupdate_schedule: quarterly
