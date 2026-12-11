@@ -82,6 +82,6 @@ class TestJoinCounts:
         jc_w = Join_Counts(self.y, w, permutations=0)
         assert jc_w.bb + jc_w.bw + jc_w.ww == jc_w.J
 
-        g = graph.Graph.build_knn(_COORDS, k=3).make_symmetric()
+        g = graph.Graph.from_W(w)
         jc_g = Join_Counts(self.y, g, permutations=0)
         assert jc_g.bb + jc_g.bw + jc_g.ww == jc_g.J
