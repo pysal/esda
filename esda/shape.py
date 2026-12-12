@@ -1140,8 +1140,17 @@ def _moments_about_centroid(geoms):
     Ixx0_tot = 0.0
     Iyy0_tot = 0.0
 
+    # Use a common local origin so the parallel-axis correction does not
+    # subtract nearly equal, very large moments in projected coordinates.
+    origin = None
     for ring in _dump_rings(geoms):
-        A, cx, cy, Ixx_c, Iyy_c = _geometric_moments_ring(ring, shift_to_centroid=False)
+        if not ring.size:
+            continue
+        if origin is None:
+            origin = ring[0].copy()
+        A, cx, cy, Ixx_c, Iyy_c = _geometric_moments_ring(
+            ring - origin, shift_to_centroid=False
+        )
 
         # First moments
         A_tot += A
@@ -1162,7 +1171,7 @@ def _moments_about_centroid(geoms):
 
     J = Ixx + Iyy
 
-    return A_tot, Cx, Cy, Ixx, Iyy, J
+    return A_tot, Cx + origin[0], Cy + origin[1], Ixx, Iyy, J
 
 
 # -------------------- OTHER MEASURES -------------------- #
