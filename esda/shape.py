@@ -1134,35 +1134,37 @@ def _moments_about_centroid(geoms):
     J : float
         Polar moment of area (Ixx + Iyy) about the centroid.
     """
-    A_tot = 0.0
-    Mx_tot = 0.0
-    My_tot = 0.0
-    Ixx0_tot = 0.0
-    Iyy0_tot = 0.0
+    A_tot = Mx_tot = My_tot = 0.0
+    Ixx = Iyy = 0.0
+    origin = None
 
     for ring in _dump_rings(geoms):
-        A, cx, cy, Ixx_c, Iyy_c = _geometric_moments_ring(ring, shift_to_centroid=False)
+        if not ring.size:
+            continue
+        # A shared origin can still be far from a small, distant polygon.
+        # Compute each ring's moments locally, then merge at the joint centroid.
+        if origin is None:
+            origin = ring[0].copy()
+        A, cx, cy, Ixx_c, Iyy_c = _geometric_moments_ring(ring - ring[0])
+        # Keep the first moments relative to one shared origin.
+        cx += ring[0, 0] - origin[0]
+        cy += ring[0, 1] - origin[1]
 
-        # First moments
+        # Parallel-axis correction for combining two signed areas. Interior
+        # rings subtract both their own moment and their contribution to the shift.
+        if A_tot:
+            factor = A_tot * A / (A_tot + A)
+            Ixx += factor * (cy - My_tot / A_tot) ** 2
+            Iyy += factor * (cx - Mx_tot / A_tot) ** 2
+        Ixx += Ixx_c
+        Iyy += Iyy_c
         A_tot += A
         Mx_tot += A * cx
         My_tot += A * cy
 
-        # Accumulate inertia about origin
-        Ixx0_tot += Ixx_c
-        Iyy0_tot += Iyy_c
-
-    # Centroid of entire collection
-    Cx = Mx_tot / A_tot
-    Cy = My_tot / A_tot
-
-    # Shift to centroid
-    Ixx = Ixx0_tot - A_tot * Cy**2
-    Iyy = Iyy0_tot - A_tot * Cx**2
-
-    J = Ixx + Iyy
-
-    return A_tot, Cx, Cy, Ixx, Iyy, J
+    Cx = Mx_tot / A_tot + origin[0]
+    Cy = My_tot / A_tot + origin[1]
+    return A_tot, Cx, Cy, Ixx, Iyy, Ixx + Iyy
 
 
 # -------------------- OTHER MEASURES -------------------- #

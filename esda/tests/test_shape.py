@@ -163,6 +163,47 @@ def test_moment_of_inertia():
     )
 
 
+def test_moment_of_inertia_projected_coordinates():
+    x, y = 310_000, 7_200_000
+    rectangle = shapely.box(x, y, x + 2, y + 1)
+    # Polar moment of a rectangle about its centroid is A * (w**2 + h**2) / 12.
+    testing.assert_allclose(esda.shape.moment_of_inertia([rectangle]), [5 / 6])
+    testing.assert_allclose(
+        esda.shape.moment_of_inertia([rectangle], ref_pt=(x, y)), [10 / 3]
+    )
+
+
+def test_moment_of_inertia_global_projected_coordinates():
+    # Adjacent pieces must use the same origin, including the interior ring.
+    x, y = 310_000, 7_200_000
+    left = shapely.box(x, y, x + 2, y + 4)
+    right = shapely.box(x + 2, y, x + 4, y + 4)
+    hole = shapely.box(x + 0.5, y + 1, x + 1.5, y + 3)
+    pieces = [left.difference(hole), right]
+    # Subtract the hole's moment about the center of the enclosing square.
+    expected = 4**4 / 6 - (5 / 6 + 2)
+    observed = esda.shape.moment_of_inertia_global(pieces, ref_pt=(x + 2, y + 2))
+    testing.assert_allclose(observed, expected)
+
+
+def test_moment_of_inertia_distant_pieces():
+    # Each square has a representable area, even when the distance between
+    # them is large enough to lose that area in a shared coordinate frame.
+    d, width = 10_000_000, 0.125
+    left = shapely.box(-d, -d, -d + width, -d + width)
+    right = shapely.box(d, d, d + width, d + width)
+    expected = width**4 / 3 + 4 * width**2 * d**2
+    for pieces in ([left, right], [right, left]):
+        testing.assert_allclose(
+            esda.shape.moment_of_inertia_global(pieces), expected, rtol=1e-12
+        )
+
+
+def test_moment_of_inertia_empty_ring_before_polygon():
+    pieces = [shapely.Polygon(), shapely.box(0, 0, 2, 1)]
+    testing.assert_allclose(esda.shape.moment_of_inertia_global(pieces), 5 / 6)
+
+
 def test_moment_of_inertia_normalized():
     observed = esda.shape.moment_of_inertia(testbench.geometry, normalize=True)
     testing.assert_allclose(
