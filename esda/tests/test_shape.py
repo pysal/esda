@@ -186,6 +186,24 @@ def test_moment_of_inertia_global_projected_coordinates():
     testing.assert_allclose(observed, expected)
 
 
+def test_moment_of_inertia_distant_pieces():
+    # Each square has a representable area, even when the distance between
+    # them is large enough to lose that area in a shared coordinate frame.
+    d, width = 10_000_000, 0.125
+    left = shapely.box(-d, -d, -d + width, -d + width)
+    right = shapely.box(d, d, d + width, d + width)
+    expected = width**4 / 3 + 4 * width**2 * d**2
+    for pieces in ([left, right], [right, left]):
+        testing.assert_allclose(
+            esda.shape.moment_of_inertia_global(pieces), expected, rtol=1e-12
+        )
+
+
+def test_moment_of_inertia_empty_ring_before_polygon():
+    pieces = [shapely.Polygon(), shapely.box(0, 0, 2, 1)]
+    testing.assert_allclose(esda.shape.moment_of_inertia_global(pieces), 5 / 6)
+
+
 def test_moment_of_inertia_normalized():
     observed = esda.shape.moment_of_inertia(testbench.geometry, normalize=True)
     testing.assert_allclose(
