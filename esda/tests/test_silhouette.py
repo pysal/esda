@@ -130,23 +130,37 @@ class TestSilhouette:
         known = numpy.array([1, 1, 1, 1, 0, 0, 1, 0, 0])
         test, d = silhouettes.nearest_label(self.X, self.groups, return_distance=True)
         numpy.testing.assert_array_equal(known, test)
-        known = numpy.array([0, 1, 0, 0, 1, 0, 0, 0, 1])
+        known = numpy.array([0, 1, 0, 1, 1, 0, 0, 0, 0])
         test = silhouettes.nearest_label(self.X, self.groups, keep_self=True)
         numpy.testing.assert_array_equal(test, known)
-        knownd = numpy.array(
-            [
-                1.05707684,
-                0.74780721,
-                0.88841079,
-                0.71628677,
-                1.25964181,
-                0.5854757,
-                0.89710073,
-                0.64575898,
-                0.73913526,
-            ]
-        )
+        distances = pairwise.euclidean_distances(self.X)
+        knownd = [
+            row[self.groups != label].mean()
+            for row, label in zip(distances, self.groups, strict=True)
+        ]
         numpy.testing.assert_allclose(d, knownd, rtol=RTOL, atol=ATOL)
+
+    def test_nearest_label_unequal_clusters(self):
+        data = numpy.array([[0], [2], [4], [3], [3.5], [4]])
+        labels = numpy.array([0, 1, 1, 2, 2, 2])
+        distances = pairwise.euclidean_distances(data)
+        for values, metric in (
+            (data, pairwise.euclidean_distances),
+            (data, distances),
+            (distances, "precomputed"),
+        ):
+            nearest, distance = silhouettes.nearest_label(
+                values, labels, metric=metric, return_distance=True
+            )
+            # From 0 the mean distance to label 1 is 3, versus 3.5 to label 2.
+            assert nearest[0] == 1
+            assert distance[0] == pytest.approx(3)
+
+    def test_nearest_label_invalid_metric(self):
+        with pytest.raises(ValueError, match="Dissimilarity matrix"):
+            silhouettes.nearest_label(self.X, self.groups, metric="precomputed")
+        with pytest.raises(ValueError, match="callable"):
+            silhouettes.nearest_label(self.X, self.groups, metric="unknown")
 
     @parametrize_w
     def test_silhouette_alist(self, w):
