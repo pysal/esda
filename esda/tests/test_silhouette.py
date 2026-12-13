@@ -126,6 +126,59 @@ class TestSilhouette:
                 self.X, self.groups, w, metric=lambda d: -self.altmetric(d)
             )
 
+    def test_path_adding_island(self):
+        w = libpysal.weights.W(
+            {0: [1], 1: [0, 2], 2: [1, 3], 3: [2], 4: []}, silence_warnings=True
+        )
+        data = numpy.array([0, 1, 6, 7, 9])[:, None]
+        result = silhouettes.path_silhouette(data, [0, 0, 1, 1, 2], w)
+        # Mean distances to the other cluster are 6.5 and 5.5, versus 1 within.
+        numpy.testing.assert_allclose(result, [11 / 13, 9 / 11, 9 / 11, 11 / 13, 0])
+
+    @pytest.mark.parametrize("as_graph", [False, True])
+    @pytest.mark.parametrize("closest", [False, True])
+    def test_path_disconnected(self, as_graph, closest):
+        # A chain with two clusters, a chain with a singleton cluster, and an island.
+        neighbors = {
+            0: [1],
+            1: [0, 2],
+            2: [1, 3],
+            3: [2],
+            4: [5],
+            5: [4, 6],
+            6: [5],
+            7: [],
+        }
+        w = libpysal.weights.W(neighbors, silence_warnings=True)
+        w.transform = "r"
+        if as_graph:
+            w = libpysal.graph.Graph.from_W(w)
+        data = numpy.array([0, 1, 6, 7, 0, 1, 4, 9])[:, None]
+        labels = numpy.array([0, 0, 1, 1, 0, 0, 1, 2])
+        result, next_label, score, paths = silhouettes.path_silhouette(
+            data, labels, w, closest=closest, return_nbfc_score=True, return_paths=True
+        )
+        for start, stop in [(0, 4), (4, 7)]:
+            component = libpysal.weights.lat2W(1, stop - start)
+            component.transform = "r"
+            part = slice(start, stop)
+            expected = silhouettes.path_silhouette(
+                data[part],
+                labels[part],
+                component,
+                closest=closest,
+                return_nbfc_score=True,
+                return_paths=True,
+            )
+            numpy.testing.assert_allclose(result[part], expected[0])
+            numpy.testing.assert_array_equal(next_label[part], expected[1])
+            numpy.testing.assert_allclose(score[part], expected[2])
+            numpy.testing.assert_allclose(paths[part, part], expected[3])
+        assert result[-1] == 0
+        assert numpy.isnan(next_label[-1])
+        assert numpy.isinf(score[-1])
+        assert numpy.isinf(paths[0, -1])
+
     def test_nearest_label(self):
         known = numpy.array([1, 1, 1, 1, 0, 0, 1, 0, 0])
         test, d = silhouettes.nearest_label(self.X, self.groups, return_distance=True)
