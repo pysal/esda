@@ -94,6 +94,9 @@ def path_silhouette(
     Returns
     -------
     An (N_obs,) array of the path silhouette values for each observation.
+    On disconnected graphs, each component is scored independently. Components
+    with fewer than two clusters or only singleton clusters receive zero, with
+    a missing next-best label and infinite distance when requested.
     """
     if not HAS_REQUIREMENTS:
         _raise_initial_error()
@@ -113,83 +116,66 @@ def path_silhouette(
     assert (DW < 0).sum() == 0
     all_pairs = cg.shortest_path(DW, directed=directed)
     labels = np.asarray(labels)
+    need_neighbor = return_nbfc or return_nbfc_score
     if W.n_components > 1:
-        from libpysal.weights.util import WSP
+        psils = np.zeros(W.n)
+        if need_neighbor:
+            # An island has no next-best label, even for integer or string labels.
+            closest_connecting_label = np.empty(W.n, dtype=labels.dtype)
+            closest_connection_score = np.full(W.n, np.inf)
+        components = np.asarray(W.component_labels)
+        for component in np.unique(components):
+            idx = np.flatnonzero(components == component)
+            sublabels = labels[idx]
+            if not 2 <= len(np.unique(sublabels)) < len(idx):
+                if need_neighbor:
+                    closest_connecting_label = closest_connecting_label.astype(
+                        object, copy=False
+                    )
+                    closest_connecting_label[idx] = np.nan
+                continue
+            values, neighbors, scores = _path_silhouette_component(
+                all_pairs[np.ix_(idx, idx)], sublabels, closest, need_neighbor
+            )
+            psils[idx] = values
+            if need_neighbor:
+                closest_connecting_label[idx] = neighbors
+                closest_connection_score[idx] = scores
+    else:
+        psils, closest_connecting_label, closest_connection_score = (
+            _path_silhouette_component(all_pairs, labels, closest, need_neighbor)
+        )
+    if (return_nbfc or return_nbfc_score) and return_paths:
+        if return_nbfc_score:
+            out = (
+                psils,
+                np.asarray(closest_connecting_label),
+                np.asarray(closest_connection_score),
+                all_pairs,
+            )
+        else:
+            out = psils, np.asarray(closest_connecting_label), all_pairs
+    elif return_nbfc_score:
+        out = (
+            psils,
+            np.asarray(closest_connecting_label),
+            np.asarray(closest_connection_score),
+        )
+    elif return_nbfc:
+        out = psils, np.asarray(closest_connecting_label)
+    elif return_paths:
+        out = psils, all_pairs
+    else:
+        out = psils
+    return out
 
-        psils_ = np.empty(W.n, dtype=float)
-        closest_connecting_label_ = np.empty(W.n, dtype=labels.dtype)
-        closest_connection_score_ = np.empty(W.n, dtype=labels.dtype)
-        for component in np.unique(W.component_labels):
-            this_component_mask = np.nonzero(W.component_labels == component)[0]
-            subgraph = W.sparse[
-                this_component_mask.reshape(-1, 1),  # these rows
-                this_component_mask.reshape(1, -1),
-            ]  # these columns
-            subgraph_W = WSP(subgraph).to_W()
-            assert subgraph_W.n_components == 1
-            # DW operation is idempotent
-            subgraph_D = DW[
-                this_component_mask.reshape(-1, 1),  # these rows
-                this_component_mask.reshape(1, -1),
-            ]  # these columns
-            subgraph_labels = labels[this_component_mask]
-            n_subgraph_labels = len(np.unique(subgraph_labels))
-            if not (2 < n_subgraph_labels < (subgraph_W.n - 1)):
-                psils = subgraph_solutions = [0] * subgraph_W.n
-                closest_connecting_label = [np.nan] * subgraph_W.n
-                closest_connection_score = [np.inf] * subgraph_W.n
-            else:
-                subgraph_solutions = path_silhouette(
-                    data=None,
-                    labels=subgraph_labels,
-                    W=subgraph_W,
-                    D=subgraph_D,
-                    metric=metric,
-                    closest=closest,
-                    return_nbfc=return_nbfc,
-                    return_nbfc_score=return_nbfc_score,
-                    return_paths=return_paths,
-                    directed=directed,
-                )
-                # always throw away all_pairs, since we already have it built
-                if (return_nbfc or return_nbfc_score) and return_paths:
-                    if return_nbfc_score:
-                        (
-                            psils,
-                            closest_connecting_label,
-                            closest_connection_score,
-                            _,
-                        ) = subgraph_solutions
-                    else:
-                        psils, closest_connecting_label, _ = subgraph_solutions
-                elif return_nbfc_score:
-                    (
-                        psils,
-                        closest_connecting_label,
-                        closest_connection_score,
-                    ) = subgraph_solutions
-                elif return_nbfc:
-                    psils, closest_connecting_label = subgraph_solutions
-                elif return_paths:
-                    psils, _ = subgraph_solutions
-                else:
-                    psils = subgraph_solutions
-            if return_nbfc:
-                closest_connecting_label_[this_component_mask] = (
-                    closest_connecting_label
-                )
-            if return_nbfc_score:
-                closest_connection_score_[this_component_mask] = (
-                    closest_connection_score
-                )
-            psils_[this_component_mask] = psils
-        closest_connection_score = closest_connection_score_
-        closest_connecting_label = closest_connecting_label_
-        psils = psils_
-    # Single Connected Component
-    elif closest is False:
+
+def _path_silhouette_component(all_pairs, labels, closest, need_neighbor):
+    """Score a connected component using its existing shortest paths."""
+    closest_connecting_label = closest_connection_score = None
+    if closest is False:
         psils = sk.silhouette_samples(all_pairs, labels, metric="precomputed")
-        if return_nbfc or return_nbfc_score:
+        if need_neighbor:
             closest_connecting_label = []
             closest_connection_score = []
             for i, label in enumerate(labels):
@@ -225,29 +211,7 @@ def path_silhouette(
             closest_connecting_label.append(nearest_not_in_cluster_label)
             closest_connection_score.append(nearest_not_in_cluster_score)
         psils = np.asarray(psils)
-    if (return_nbfc or return_nbfc_score) and return_paths:
-        if return_nbfc_score:
-            out = (
-                psils,
-                np.asarray(closest_connecting_label),
-                np.asarray(closest_connection_score),
-                all_pairs,
-            )
-        else:
-            out = psils, np.asarray(closest_connecting_label), all_pairs
-    elif return_nbfc_score:
-        out = (
-            psils,
-            np.asarray(closest_connecting_label),
-            np.asarray(closest_connection_score),
-        )
-    elif return_nbfc:
-        out = psils, np.asarray(closest_connecting_label)
-    elif return_paths:
-        out = psils, all_pairs
-    else:
-        out = psils
-    return out
+    return psils, closest_connecting_label, closest_connection_score
 
 
 def boundary_silhouette(
