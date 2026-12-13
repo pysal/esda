@@ -33,11 +33,10 @@ def _warn_drop_islands(drop_islands):
 
 
 def _check_symmetric(w):
-    """Raise NotImplementedError if spatial weights are asymmetric (GH198)."""
-    sparse = w.sparse
-    if (sparse != sparse.T).nnz:
-        raise NotImplementedError(
-            "Join count statistics are not implemented for asymmetric weights. "
+    """Raise ValueError if spatial weights are asymmetric (GH198)."""
+    if len(w.asymmetry(intrinsic=False)):
+        raise ValueError(
+            "Join count statistics are not defined for asymmetric weights. "
             "Symmetrize the weights before computing join counts."
         )
 
@@ -172,14 +171,13 @@ class Join_Counts:
         _warn_drop_islands(drop_islands)
         y = np.asarray(y).flatten()
 
+        _check_symmetric(w)
         if isinstance(w, W):
             w.transform = "b"  # ensure we have binary weights
-            _check_symmetric(w)
             self.w = w
             self.adj_list = self.w.to_adjlist(remove_symmetric=False, drop_islands=True)
         else:
             w = w.transform("b")
-            _check_symmetric(w)
             self.w = w
             self.adj_list = w.adjacency.drop(w.isolates).reset_index()
         self.y = y

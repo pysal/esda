@@ -132,13 +132,13 @@ class Join_Counts_Local_MV(BaseEstimator):
         """
 
         w = self.connectivity
+        _check_symmetric(w)
         # Fill the diagonal with 0s
         if isinstance(w, weights.W):
             w = weights.util.fill_diagonal(w, val=0)
             w.transform = "b"
         else:
             w = w.assign_self_weight(0).eliminate_zeros().transform("b")
-        _check_symmetric(w)
 
         self.n = len(variables[0])
         self.w = w

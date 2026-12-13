@@ -61,7 +61,7 @@ class TestLocalJoinCountsBV:
     @parametrize_asym_w
     @pytest.mark.parametrize("case", ["BJC", "CLC"])
     def test_asymmetric_weights_raises(self, w, case):
-        with pytest.raises(NotImplementedError, match="asymmetric"):
+        with pytest.raises(ValueError, match="not defined for asymmetric weights"):
             Join_Counts_Local_BV(connectivity=w).fit(
                 self.x, self.z, case=case, permutations=0
             )

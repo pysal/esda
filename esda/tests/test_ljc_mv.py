@@ -48,7 +48,7 @@ class TestLocalJoinCountsMV:
 
     @parametrize_asym_w
     def test_asymmetric_weights_raises(self, w):
-        with pytest.raises(NotImplementedError, match="asymmetric"):
+        with pytest.raises(ValueError, match="not defined for asymmetric weights"):
             Join_Counts_Local_MV(connectivity=w).fit(
                 [self.x, self.y, self.z], permutations=0
             )
