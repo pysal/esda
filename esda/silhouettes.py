@@ -506,8 +506,8 @@ def nearest_label(
     """
     Find the nearest label in attribute space.
 
-    Given the data and a set of labels in labels, this finds the label
-    whose mean center is closest to the observation in data.
+    Find the cluster with the smallest mean dissimilarity to each observation.
+    When considering the current cluster, exclude the observation itself.
 
     Parameters
     ----------
@@ -515,9 +515,9 @@ def nearest_label(
         that in alist.focal/alist.neighbor
     labels : (N,) array containing classifications, indexed on the same values
         as that in alist.focal/alist.neighbor
-    metric : callable, array,
-        a function that takes an argument (data) and returns the all-pairs
-        distances/dissimilarity between observations.
+    metric : callable, array or "precomputed"
+        A function returning pairwise dissimilarities, a dissimilarity matrix,
+        or "precomputed" if data is already a dissimilarity matrix.
     return_distance: bool
         Whether to return the distance from the observation to its nearest
         cluster in feature space. If True, the tuple of (nearest_label, dissim)
@@ -534,26 +534,23 @@ def nearest_label(
     (N_obs,) array of assignments reflect each observation's nearest label.
 
     If return_distance is True, a tuple of ((N,) and (N,)) where the first
-        array is the assignment, and the second is the distance to the centroid
-        of that assignment.
+        array is the assignment, and the second is the mean dissimilarity
+        to that cluster.
     """
     if not HAS_REQUIREMENTS:
         _raise_initial_error()
 
     if callable(metric):
         dissim = metric(data)
-    elif metric.lower == "precomputed":
-        assert data.shape == (
-            labels.shape[0],
-            labels.shape[0],
-        ), "Dissimilarity matrix is malformed!"
-        dissim = data
-    elif isinstance(metric, np.ndarray):
-        assert metric.shape == (
-            labels.shape[0],
-            labels.shape[0],
-        ), "Dissimilarity matrix is malformed!"
-        dissim = metric
+    else:
+        if isinstance(metric, str) and metric.lower() == "precomputed":
+            dissim = np.asarray(data)
+        elif isinstance(metric, np.ndarray):
+            dissim = metric
+        else:
+            raise ValueError("Expected a callable, a distance matrix or 'precomputed'.")
+        if dissim.shape != (len(labels), len(labels)):
+            raise ValueError("Dissimilarity matrix is malformed!")
     unique_labels = np.unique(labels)
     nearest_label = np.empty(labels.shape, dtype=labels.dtype)
     nearest_label_dissim = np.empty(labels.shape)
@@ -576,9 +573,9 @@ def nearest_label(
             chunk = dissim[
                 this_label_mask.reshape(-1, 1), neighbor_label_mask  # these rows
             ]  # and these columns
-            neighbor_distance = chunk.sum(axis=1) / np.maximum(
-                n_in_neighbor - 1, 1
-            )  # and sum across rows
+            if neighbor == label:
+                n_in_neighbor -= 1
+            neighbor_distance = chunk.sum(axis=1) / max(n_in_neighbor, 1)
             next_best_label[neighbor_distance < next_best_fit] = neighbor
             next_best_fit = np.minimum(next_best_fit, neighbor_distance)
         nearest_label[this_label_mask] = next_best_label
