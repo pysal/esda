@@ -1,3 +1,6 @@
+import inspect
+import warnings
+
 import geopandas as gpd
 import libpysal
 import numpy as np
@@ -1006,6 +1009,114 @@ class TestMoranLocalRate:
             )
         np.testing.assert_allclose(lm.z_sim[0], 0.02702781851384379, 7)
         np.testing.assert_allclose(lm.p_z_sim[0], 0.4892187730835096)
+
+
+def _isolates_w(n_isolates):
+    """Two connected pairs (two components) plus ``n_isolates`` isolates."""
+    neighbors = {"a": ["b"], "b": ["a"], "c": ["d"], "d": ["c"]}
+    neighbors.update({f"iso{i}": [] for i in range(n_isolates)})
+    return libpysal.weights.W(neighbors, silence_warnings=True)
+
+
+def _isolates_graph(n_isolates):
+    return libpysal.graph.Graph.from_W(_isolates_w(n_isolates))
+
+
+def _moran(w):
+    return moran.Moran(np.arange(w.n, dtype=float), w, permutations=0)
+
+
+def _moran_rate(w):
+    e = np.arange(1, w.n + 1, dtype=float)
+    return moran.Moran_Rate(e, np.full(w.n, 100.0), w, permutations=0)
+
+
+def _moran_local(w):
+    return moran.Moran_Local(np.arange(w.n, dtype=float), w, permutations=0)
+
+
+def _moran_local_rate(w):
+    e = np.arange(1, w.n + 1, dtype=float)
+    return moran.Moran_Local_Rate(e, np.full(w.n, 100.0), w, permutations=0)
+
+
+class TestIsolatesWarning:
+    parametrize_stat = pytest.mark.parametrize(
+        "stat, consequence",
+        [
+            (_moran, "inflates the magnitude"),
+            (_moran_rate, "inflates the magnitude"),
+            (_moran_local, "p-values are not meaningful"),
+            (_moran_local_rate, "p-values are not meaningful"),
+        ],
+    )
+
+    @staticmethod
+    def _isolate_warnings(stat, w):
+        with warnings.catch_warnings(record=True) as record:
+            warnings.simplefilter("always")
+            stat(w)
+        return [r for r in record if "isolate" in str(r.message)]
+
+    @parametrize_stat
+    @pytest.mark.parametrize(
+        "n_isolates, expected",
+        [
+            (1, "contains 1 isolate (observations with no neighbors): iso0. "),
+            (2, "contains 2 isolates (observations with no neighbors): iso0, iso1. "),
+            (7, "iso0, iso1, iso2, iso3, iso4 and 2 more. "),
+        ],
+    )
+    def test_warns_once(self, stat, consequence, n_isolates, expected):
+        record = self._isolate_warnings(stat, _isolates_graph(n_isolates))
+        assert len(record) == 1
+        assert record[0].category is UserWarning
+        assert expected in str(record[0].message)
+        assert consequence in str(record[0].message)
+
+    @parametrize_stat
+    def test_points_to_caller(self, stat, consequence):  # noqa: ARG002
+        (record,) = self._isolate_warnings(stat, _isolates_graph(1))
+        lines, start = inspect.getsourcelines(stat)
+        assert record.filename == inspect.getsourcefile(stat)
+        assert record.lineno == start + len(lines) - 1
+
+    @parametrize_stat
+    @pytest.mark.parametrize(
+        "w",
+        [
+            _isolates_graph(0),
+            libpysal.graph.Graph.from_W(libpysal.weights.lat2W(3, 3)),
+            _isolates_w(2),
+        ],
+        ids=["two components", "connected", "W with isolates"],
+    )
+    def test_no_warning(self, stat, consequence, w):  # noqa: ARG002
+        assert not self._isolate_warnings(stat, w)
+
+    def test_inflation(self):
+        # the behavior the Moran warning describes
+        y = np.array([10.0, 11.0, -10.0, -11.0])
+        base = moran.Moran(y, _isolates_graph(0), permutations=0)
+        with pytest.warns(UserWarning, match="20 isolates"):
+            inflated = moran.Moran(
+                np.r_[y, np.zeros(20)], _isolates_graph(20), permutations=0
+            )
+        np.testing.assert_allclose(inflated.I, base.I * 24 / 4)
+
+    def test_local_directed_p_sim(self):
+        # the behavior the Moran_Local warning describes
+        y = np.array([10.0, 11.0, -10.0, -11.0, 5.0])
+        with pytest.warns(UserWarning, match="1 isolate "):
+            lm = moran.Moran_Local(
+                y,
+                _isolates_graph(1),
+                permutations=99,
+                seed=SEED,
+                alternative="directed",
+            )
+        assert lm.Is[-1] == 0
+        assert lm.p_sim[-1] == 0.01
 
 
 def _fetch_map_string(m):

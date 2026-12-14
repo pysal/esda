@@ -1,4 +1,62 @@
+import functools
+import inspect
+import os
+import warnings
+
 import numpy as np
+from libpysal.graph import Graph
+
+_MAX_ISOLATES_SHOWN = 5
+
+
+def _warn_isolates(consequence):
+    """Decorate a function to warn when its ``w`` is a Graph with isolates.
+
+    ``Graph`` does not warn about isolates on its own, as whether they matter
+    depends on the use case (see pysal/libpysal#807). ``W`` already warns on
+    construction, so it is not checked again here.
+
+    Parameters
+    ----------
+    consequence : str
+        Sentence describing how isolates affect the decorated statistic. It is
+        appended to the warning message.
+
+    Returns
+    -------
+    callable
+        Decorator for functions and methods with a parameter named ``w``.
+    """
+
+    def decorator(func):
+        signature = inspect.signature(func)
+        # Attribute the warning to the first caller outside of the module that
+        # defines ``func``, so that subclasses do not hide the user's code.
+        # Prefixes equal to the full filename are not matched on Python < 3.14.
+        skip = tuple(
+            os.path.splitext(path)[0] for path in (__file__, func.__code__.co_filename)
+        )
+
+        @functools.wraps(func)
+        def wrapper(*args, **kwargs):
+            w = signature.bind(*args, **kwargs).arguments["w"]
+            if isinstance(w, Graph) and len(w.isolates):
+                n_isolates = len(w.isolates)
+                ids = ", ".join(str(i) for i in w.isolates[:_MAX_ISOLATES_SHOWN])
+                if n_isolates > _MAX_ISOLATES_SHOWN:
+                    ids += f" and {n_isolates - _MAX_ISOLATES_SHOWN} more"
+                noun = "isolate" if n_isolates == 1 else "isolates"
+                warnings.warn(
+                    f"The graph contains {n_isolates} {noun} (observations with "
+                    f"no neighbors): {ids}. {consequence}",
+                    UserWarning,
+                    skip_file_prefixes=skip,
+                )
+            return func(*args, **kwargs)
+
+        return wrapper
+
+    return decorator
 
 
 def fdr(pvalues, alpha=0.05):
