@@ -63,7 +63,7 @@ class TestLee:
             second_rep, result.reference_distribution_[1], rtol=RTOL, atol=ATOL
         )
 
-        known_significance = numpy.array([[0.428, 0.22], [0.22, 0.329]])
+        known_significance = numpy.array([[0.428, 0.781], [0.781, 0.653]])
         numpy.testing.assert_allclose(
             known_significance, result.significance_, rtol=RTOL, atol=ATOL
         )

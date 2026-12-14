@@ -235,3 +235,21 @@ def test_geary_local_mv_alternative():
 
     with pytest.warns(DeprecationWarning, match="permutation inference"):
         Geary_Local_MV(w, permutations=19).fit([x, x[::-1]])
+
+
+@pytest.mark.parametrize("test_stat", [0.0, 1.0])
+def test_directed_counts_ties_in_both_tails(test_stat):
+    reference = numpy.r_[numpy.zeros(500), numpy.ones(499)]
+    directed = calculate_significance(test_stat, reference, alternative="directed")
+    lesser = calculate_significance(test_stat, reference, alternative="lesser")
+    greater = calculate_significance(test_stat, reference, alternative="greater")
+    numpy.testing.assert_allclose(directed, min(lesser, greater))
+
+
+def test_folded_integer_null_matches_float():
+    reference = numpy.r_[numpy.zeros(100, dtype=int), numpy.ones(899, dtype=int)]
+    expected = calculate_significance(
+        0.0, reference.astype(float), alternative="folded"
+    )
+    observed = calculate_significance(0, reference, alternative="folded")
+    numpy.testing.assert_allclose(observed, expected)

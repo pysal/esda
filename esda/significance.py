@@ -118,10 +118,10 @@ def _permutation_significance(
     if isinstance(test_stat, (int, float)):
         test_stat = np.ones((n_samples,)) * test_stat
     if alternative == "directed":
-        larger = (reference_distribution >= test_stat).sum(axis=1)
-        low_extreme = (p_permutations - larger) < larger
-        larger[low_extreme] = p_permutations - larger[low_extreme]
-        p_value = (larger + 1.0) / (p_permutations + 1.0)
+        # count ties in both tails, as for 'lesser' and 'greater'
+        greater = (reference_distribution >= test_stat).sum(axis=1)
+        lesser = (reference_distribution <= test_stat).sum(axis=1)
+        p_value = (np.minimum(greater, lesser) + 1.0) / (p_permutations + 1.0)
     elif alternative == "lesser":
         p_value = (np.sum(reference_distribution <= test_stat, axis=1) + 1) / (
             p_permutations + 1
@@ -141,7 +141,8 @@ def _permutation_significance(
             2 * (np.minimum(greater, lesser) + 1) / (p_permutations + 1), 1.0
         )
     elif alternative == "folded":
-        means = np.empty((n_samples, 1)).astype(reference_distribution.dtype)
+        # the mean of an integer null is not an integer
+        means = np.empty((n_samples, 1))
         for i in range(n_samples):
             means[i] = reference_distribution[i].mean()
         folded_test_stat = np.abs(test_stat - means)
