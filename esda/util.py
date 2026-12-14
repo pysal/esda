@@ -1,5 +1,6 @@
 import functools
 import inspect
+import os
 import warnings
 
 import numpy as np
@@ -31,7 +32,10 @@ def _warn_isolates(consequence):
         signature = inspect.signature(func)
         # Attribute the warning to the first caller outside of the module that
         # defines ``func``, so that subclasses do not hide the user's code.
-        skip = (__file__, func.__code__.co_filename)
+        # Prefixes equal to the full filename are not matched on Python < 3.14.
+        skip = tuple(
+            os.path.splitext(path)[0] for path in (__file__, func.__code__.co_filename)
+        )
 
         @functools.wraps(func)
         def wrapper(*args, **kwargs):
