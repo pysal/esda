@@ -7,22 +7,11 @@ from libpysal.weights.util import lat2W
 
 from esda.join_counts_local_mv import Join_Counts_Local_MV
 
-_COORDS = np.array([(i, j) for i in range(4) for j in range(4)], dtype=float)
-
 parametrize_w = pytest.mark.parametrize(
     "w",
     [
         lat2W(4, 4),
         graph.Graph.from_W(lat2W(4, 4)),
-    ],
-    ids=["W", "Graph"],
-)
-
-parametrize_asym_w = pytest.mark.parametrize(
-    "w",
-    [
-        KNN.from_array(_COORDS, k=3),
-        graph.Graph.build_knn(_COORDS, k=3),
     ],
     ids=["W", "Graph"],
 )
@@ -46,7 +35,16 @@ class TestLocalJoinCountsMV:
             ljc_mv.LJC, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 2]
         )
 
-    @parametrize_asym_w
+    @pytest.mark.parametrize(
+        "w",
+        [
+            KNN.from_array(np.array([(i, j) for i in range(4) for j in range(4)]), k=3),
+            graph.Graph.build_knn(
+                np.array([(i, j) for i in range(4) for j in range(4)]), k=3
+            ),
+        ],
+        ids=["W", "Graph"],
+    )
     def test_asymmetric_weights_raises(self, w):
         with pytest.raises(ValueError, match="not defined for asymmetric weights"):
             Join_Counts_Local_MV(connectivity=w).fit(
