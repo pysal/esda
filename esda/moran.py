@@ -23,6 +23,7 @@ from .crand import crand as _crand_plus
 from .crand import njit as _njit
 from .significance import _resolve_alternative, calculate_significance
 from .smoothing import assuncao_rate
+from .util import _warn_isolates
 
 __all__ = [
     "Moran",
@@ -153,6 +154,11 @@ class Moran:
     -----
     Technical details and derivations can be found in :cite:`cliff81`.
 
+    Isolates (observations with no neighbors) count towards the number of
+    observations but add nothing to the sum of weights, which inflates the
+    magnitude of I. A warning is raised if ``w`` is a ``Graph`` with isolates.
+    ``W`` raises its own warning on construction.
+
     Examples
     --------
     >>> import libpysal, numpy
@@ -188,6 +194,10 @@ class Moran:
     np.float64(0.0001)
     """  # noqa: E501
 
+    @_warn_isolates(
+        "Isolates count as observations but add nothing to the sum of weights, "
+        "which inflates the magnitude of Moran's I."
+    )
     def __init__(
         self,
         y,
@@ -1094,6 +1104,12 @@ class Moran_Local:
     -----
     For technical details see :cite:`Anselin95`.
 
+    The statistic is always 0 for isolates (observations with no neighbors), in
+    both the observed and the simulated data. Their p-values are therefore not
+    meaningful, and with ``alternative="directed"`` ``p_sim`` takes its smallest
+    possible value. A warning is raised if ``w`` is a ``Graph`` with isolates.
+    ``W`` raises its own warning on construction.
+
     Examples
     --------
     >>> import libpysal, numpy
@@ -1129,6 +1145,10 @@ class Moran_Local:
     np.float64(0.24226691753791402)
     """  # noqa: E501
 
+    @_warn_isolates(
+        "Their local Moran's I is always 0 and their p-values are not meaningful, "
+        "even if they appear significant."
+    )
     def __init__(
         self,
         y,
