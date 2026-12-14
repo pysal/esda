@@ -2,6 +2,7 @@
 import numpy as np
 import pytest
 from libpysal import graph
+from libpysal.weights import KNN
 from libpysal.weights.util import lat2W
 
 from esda.join_counts_local import Join_Counts_Local
@@ -29,3 +30,17 @@ class TestJoinCountsLocal:
         with pytest.WARN_ALT_HYPOTHESIS_DEPR:
             ljc = Join_Counts_Local(connectivity=w).fit(self.y)
         assert np.array_equal(ljc.LJC, [0, 0, 0, 0, 0, 0, 0, 0, 2, 3, 3, 2, 2, 3, 3, 2])
+
+    @pytest.mark.parametrize(
+        "w",
+        [
+            KNN.from_array(np.array([(i, j) for i in range(4) for j in range(4)]), k=3),
+            graph.Graph.build_knn(
+                np.array([(i, j) for i in range(4) for j in range(4)]), k=3
+            ),
+        ],
+        ids=["W", "Graph"],
+    )
+    def test_asymmetric_weights_raises(self, w):
+        with pytest.raises(ValueError, match="not defined for asymmetric weights"):
+            Join_Counts_Local(connectivity=w).fit(self.y, permutations=0)

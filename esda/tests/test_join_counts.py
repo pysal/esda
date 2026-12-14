@@ -1,6 +1,7 @@
 import numpy as np
 import pytest
 from libpysal import graph
+from libpysal.weights import KNN
 from libpysal.weights.util import lat2W
 
 from ..join_counts import Join_Counts
@@ -49,3 +50,17 @@ class TestJoinCounts:
         np.testing.assert_allclose(1.0, jc.p_sim_autocorr_neg)
         np.testing.assert_allclose(0.001, jc.p_sim_autocorr_pos)
         np.testing.assert_allclose(0.2653504320039377, jc.sim_autocorr_chi2)
+
+    @pytest.mark.parametrize(
+        "w",
+        [
+            KNN.from_array(np.array([(i, j) for i in range(4) for j in range(4)]), k=3),
+            graph.Graph.build_knn(
+                np.array([(i, j) for i in range(4) for j in range(4)]), k=3
+            ),
+        ],
+        ids=["W", "Graph"],
+    )
+    def test_asymmetric_weights_raises(self, w):
+        with pytest.raises(ValueError, match="not defined for asymmetric weights"):
+            Join_Counts(self.y, w, permutations=0)

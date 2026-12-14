@@ -32,6 +32,15 @@ def _warn_drop_islands(drop_islands):
         )
 
 
+def _check_symmetric(w):
+    """Raise ValueError if spatial weights are asymmetric (GH198)."""
+    if len(w.asymmetry(intrinsic=False)):
+        raise ValueError(
+            "Join count statistics are not defined for asymmetric weights. "
+            "Symmetrize the weights before computing join counts."
+        )
+
+
 class Join_Counts:
     """Binary Join Counts
 
@@ -43,6 +52,7 @@ class Join_Counts:
                       binary variable measured across n spatial units
     w               : W | Graph
                       spatial weights instance as W or Graph aligned with y
+                      (must be symmetric)
     permutations    : int
                       number of random permutations for calculation of pseudo-p_values
 
@@ -161,6 +171,7 @@ class Join_Counts:
         _warn_drop_islands(drop_islands)
         y = np.asarray(y).flatten()
 
+        _check_symmetric(w)
         if isinstance(w, W):
             w.transform = "b"  # ensure we have binary weights
             self.w = w
