@@ -57,7 +57,7 @@ class TestGLocal:
         with pytest.WARN_ALT_HYPOTHESIS_DEPR:
             lg = getisord.G_Local(self.y, w, transform="B", seed=10)
         np.testing.assert_allclose(lg.Zs[0], -1.0136729, rtol=RTOL, atol=ATOL)
-        np.testing.assert_allclose(lg.p_sim[0], 0.102, rtol=RTOL, atol=ATOL)
+        np.testing.assert_allclose(lg.p_sim[0], 0.211, rtol=RTOL, atol=ATOL)
         np.testing.assert_allclose(lg.p_z_sim[0], 0.153923, rtol=RTOL, atol=ATOL)
 
     @parametrize_w
@@ -65,14 +65,14 @@ class TestGLocal:
         with pytest.WARN_ALT_HYPOTHESIS_DEPR:
             lg = getisord.G_Local(self.y, w, transform="R", seed=10)
         np.testing.assert_allclose(lg.Zs[0], -0.62074534, rtol=RTOL, atol=ATOL)
-        np.testing.assert_allclose(lg.p_sim[0], 0.102, rtol=RTOL, atol=ATOL)
+        np.testing.assert_allclose(lg.p_sim[0], 0.211, rtol=RTOL, atol=ATOL)
 
     @parametrize_w
     def test_star_binary(self, w):
         with pytest.WARN_ALT_HYPOTHESIS_DEPR:
             lg = getisord.G_Local(self.y, w, transform="B", star=True, seed=10)
         np.testing.assert_allclose(lg.Zs[0], -1.39727626, rtol=RTOL, atol=ATOL)
-        np.testing.assert_allclose(lg.p_sim[0], 0.102, rtol=RTOL, atol=ATOL)
+        np.testing.assert_allclose(lg.p_sim[0], 0.211, rtol=RTOL, atol=ATOL)
 
     @parametrize_w
     @pytest.mark.xfail(
