@@ -134,6 +134,23 @@ class TestADBSCAN:
         np.testing.assert_equal(ads.solus.astype(int).sum(axis=1).values, i_sum)
 
 
+def test_noise_does_not_count_as_a_reference_cluster(monkeypatch):
+    points = pandas.DataFrame({"X": [0, 0.1, 0.2, 10, 10.1, 10.2], "Y": 0.0})
+    # The first draw sees one cluster and noise. Both later draws see two clusters.
+    draws = iter([[0, 1, 2, 3, 4, 5], [0, 1, 3, 4, 2, 5], [1, 2, 4, 5, 0, 3]])
+
+    def shuffle(ids):
+        ids[:] = next(draws)
+
+    monkeypatch.setattr(np.random, "shuffle", shuffle)
+    model = adbscan.ADBSCAN(
+        eps=0.5, min_samples=3, pct_exact=2 / 3, reps=3, pct_thr=0.6
+    )
+    model.fit(points)
+
+    np.testing.assert_array_equal(model.labels_, ["0", "0", "0", "1", "1", "1"])
+
+
 class TestRemapLBLS:
     def setup_method(self):
         self.db = pandas.DataFrame({"X": [0, 0.1, 4, 6, 5], "Y": [0, 0.2, 5, 7, 5]})
@@ -144,6 +161,12 @@ class TestRemapLBLS:
                 "rep-02": [5, 5, 8, 8, 8],
             }
         )
+
+    def test_integer_noise_label(self):
+        draws = pandas.DataFrame({"a": [0, 0, -1, -1, -1], "b": [3, 3, 4, 4, 4]})
+        labels = adbscan.remap_lbls(draws, self.db)
+        np.testing.assert_array_equal(labels["b"], draws["b"])
+        np.testing.assert_array_equal(labels["a"], [3, 3, -1, -1, -1])
 
     def test_remap_lbls(self):
         vals = np.array([[0, 0, 0], [0, 0, 0], [7, -1, 7], [7, 7, 7], [-1, 7, 7]])

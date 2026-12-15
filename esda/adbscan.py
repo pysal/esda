@@ -312,10 +312,10 @@ def remap_lbls(solus, xys, xy=["X", "Y"], n_jobs=1):
     3       7       7       7
     4      -1       7       7
     """
-    # N. of clusters by solution
-    ns_clusters = solus.apply(lambda x: x.unique().shape[0])
-    # Pick reference solution as one w/ max N. of clusters
-    ref = ns_clusters[ns_clusters == ns_clusters.max()].iloc[[0]].index[0]
+    # Noise has no centroid. Exclude it when choosing the reference draw,
+    # whether labels come from ADBSCAN.fit (strings) or are numeric.
+    ns_clusters = solus.apply(lambda x: x[~x.isin([-1, "-1"])].nunique())
+    ref = ns_clusters.idxmax()
     lbl_type = type(solus[ref].iloc[0])
     # Obtain centroids of reference solution
     ref_centroids = (
