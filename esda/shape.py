@@ -1176,7 +1176,9 @@ def reflexive_angle_ratio(collection):
     reflexive angles in a polygon, divided by the number of angles in the
     polygon in general.
     """
-    angles, geom_indices = get_angles(collection, return_indices=True)
+    # get_angles gives reflex angles a negative sign only on clockwise rings
+    ga = shapely.orient_polygons(_cast(collection), exterior_cw=True)
+    angles, geom_indices = get_angles(ga, return_indices=True)
     return (
         pandas.DataFrame.from_dict(dict(is_reflex=angles < 0, geom_ix=geom_indices))
         .groupby("geom_ix")

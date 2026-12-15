@@ -365,6 +365,14 @@ def test_reflexive_angle_ratio():
     testing.assert_allclose(observed, 3 / 8, atol=ATOL)
 
 
+def test_reflexive_angle_ratio_orientation():
+    square = shapely.box(0, 0, 1, 1)
+    observed = esda.shape.reflexive_angle_ratio(
+        [shape[0].reverse(), square, square.reverse()]
+    )
+    testing.assert_allclose(observed, [3 / 8, 0, 0], atol=ATOL)
+
+
 def test_fractal_dimension():
     r = [
         esda.shape.fractal_dimension(shape, support=support)[0]
