@@ -8,6 +8,29 @@ from .crand import njit as _njit
 from .significance import _resolve_alternative, calculate_significance
 
 
+def _validate_spatial_pearson_inputs(x, y, connectivity=None):
+    """Validate (n, 1) spatial input arrays and optional connectivity shape."""
+    x = utils.check_array(x)
+    y = utils.check_array(y)
+    if x.shape[1] != 1 or y.shape[1] != 1:
+        raise ValueError(
+            f"x and y must have shape (n, 1); got {x.shape} and {y.shape}."
+        )
+    if x.shape[0] != y.shape[0]:
+        raise ValueError(
+            "x and y must have the same number of observations; "
+            f"got {x.shape[0]} and {y.shape[0]}."
+        )
+    if connectivity is not None and hasattr(connectivity, "shape"):
+        expected_shape = (x.shape[0], x.shape[0])
+        if connectivity.shape != expected_shape:
+            raise ValueError(
+                f"connectivity must have shape {expected_shape}; "
+                f"got {connectivity.shape}."
+            )
+    return x, y
+
+
 class Spatial_Pearson(BaseEstimator):
     """Global Spatial Pearson Statistic"""
 
@@ -58,9 +81,9 @@ class Spatial_Pearson(BaseEstimator):
         Parameters
         ----------
         x       :   numpy.ndarray
-                    array containing continuous data
+                    array of shape (n, 1) containing continuous data
         y       :   numpy.ndarray
-                    array containing continuous data
+                    array of shape (n, 1) containing continuous data
 
         Returns
         -------
@@ -71,8 +94,7 @@ class Spatial_Pearson(BaseEstimator):
         Technical details and derivations can be found in :cite:`Lee2001`.
 
         """
-        x = utils.check_array(x)
-        y = utils.check_array(y)
+        x, y = _validate_spatial_pearson_inputs(x, y, self.connectivity)
         Z = numpy.column_stack(
             (
                 preprocessing.StandardScaler().fit_transform(x),
@@ -186,18 +208,17 @@ class Spatial_Pearson_Local(BaseEstimator):
         Parameters
         ----------
         x       :   numpy.ndarray
-                    array containing continuous data
+                    array of shape (n, 1) containing continuous data
         y       :   numpy.ndarray
-                    array containing continuous data
+                    array of shape (n, 1) containing continuous data
 
         Returns
         -------
         the fitted estimator.
         """
-        x = utils.check_array(x)
+        x, y = _validate_spatial_pearson_inputs(x, y, self.connectivity)
         x = preprocessing.StandardScaler().fit_transform(x)
 
-        y = utils.check_array(y)
         y = preprocessing.StandardScaler().fit_transform(y)
 
         Z = numpy.column_stack((x, y))

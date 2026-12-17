@@ -198,3 +198,27 @@ class TestLee:
             connectivity=self.w.sparse, permutations=None
         ).fit(self.x, self.y)
         assert result.reference_distribution_ is None
+
+    @pytest.mark.parametrize(
+        "estimator_cls,extra_kwargs",
+        [
+            (lee.Spatial_Pearson, {"permutations": None}),
+            (lee.Spatial_Pearson_Local, {"permutations": None}),
+        ],
+    )
+    def test_invalid_input_shape_raises(self, estimator_cls, extra_kwargs):
+        x_bad = numpy.array([[1.0, 1.0], [0.0, 1.0]])
+        y_bad = numpy.array([[0.0, 1.0], [1.0, 1.0]])
+        w = numpy.eye(4)
+
+        with pytest.raises(ValueError, match=r"shape \(n, 1\)"):
+            estimator_cls(connectivity=w[:2, :2], **extra_kwargs).fit(x_bad, y_bad)
+
+        x_good = numpy.array([[1.0], [1.0], [0.0], [1.0]])
+        y_good = numpy.array([[0.0], [1.0], [1.0], [1.0]])
+        with pytest.raises(ValueError, match=r"same number of observations"):
+            estimator_cls(connectivity=w[:2, :2], **extra_kwargs).fit(
+                x_good[:2], y_good
+            )
+        with pytest.raises(ValueError, match=r"connectivity must have shape"):
+            estimator_cls(connectivity=w[:3, :3], **extra_kwargs).fit(x_good, y_good)
