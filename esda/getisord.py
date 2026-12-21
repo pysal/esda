@@ -328,7 +328,7 @@ class G_Local:
     Examining the results.
 
     >>> lg.Zs
-    array([-0.62074534, -0.01780611,  1.31558703, -0.12824171,  0.28843496,
+    array([-1.0136729 , -0.04361589,  1.31558703, -0.31412676,  1.15373986,
            1.77833941])
     >>> round(lg.p_sim[0], 3)
     np.float32(0.41)
@@ -342,8 +342,8 @@ class G_Local:
     Examining the results.
 
     >>> lg_star.Zs
-    array([-0.62488094, -0.09144599,  0.41150696, -0.09144599,  0.24690418,
-           1.28024388])
+    array([-1.39727626, -0.28917762,  0.65064964, -0.28917762,  1.23452088,
+           2.02424331])
     >>> round(lg_star.p_sim[0], 3)  # doctest: +SKIP
     np.float32(0.209)
     """
@@ -469,9 +469,12 @@ class G_Local:
 
         # Since we have corrected the diagonal, this should work
         cardinality = np.asarray(W.sum(axis=1)).squeeze()
+        # Sum of squared weights in each row. It equals the cardinality for
+        # binary weights but not for row-standardized or other weights.
+        sum_of_squares = np.asarray(W.multiply(W).sum(axis=1)).squeeze()
         expected_value = cardinality / N
 
-        expected_variance = cardinality * (N - cardinality)
+        expected_variance = N * sum_of_squares - cardinality**2
         expected_variance /= N - 1
         expected_variance *= 1 / N**2
         expected_variance *= empirical_variance / (empirical_mean**2)
