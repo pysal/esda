@@ -64,8 +64,20 @@ class TestGLocal:
     def test_row_standardized(self, w):
         with pytest.WARN_ALT_HYPOTHESIS_DEPR:
             lg = getisord.G_Local(self.y, w, transform="R", seed=10)
-        np.testing.assert_allclose(lg.Zs[0], -0.62074534, rtol=RTOL, atol=ATOL)
+        np.testing.assert_allclose(lg.Zs[0], -1.0136729, rtol=RTOL, atol=ATOL)
         np.testing.assert_allclose(lg.p_sim[0], 0.102, rtol=RTOL, atol=ATOL)
+
+    @parametrize_w
+    def test_row_standardized_z_matches_binary(self, w):
+        # Rescaling a row of weights rescales the local sum and its standard
+        # deviation alike, so the z-values cannot depend on the transform.
+        lg_b = getisord.G_Local(
+            self.y, w, transform="B", permutations=0, alternative="two-sided"
+        )
+        lg_r = getisord.G_Local(
+            self.y, w, transform="R", permutations=0, alternative="two-sided"
+        )
+        np.testing.assert_allclose(lg_r.Zs, lg_b.Zs, rtol=RTOL, atol=ATOL)
 
     @parametrize_w
     def test_star_binary(self, w):
@@ -95,5 +107,5 @@ class TestGLocal:
             pytest.warns(UserWarning, match="Gi\\* requested, but"),
         ):
             lg = getisord.G_Local(self.y, w, transform="R", star=True, seed=10)
-        np.testing.assert_allclose(lg.Zs[0], -0.62488094, rtol=RTOL, atol=ATOL)
+        np.testing.assert_allclose(lg.Zs[0], -1.39727626, rtol=RTOL, atol=ATOL)
         np.testing.assert_allclose(lg.p_sim[0], 0.102, rtol=RTOL, atol=ATOL)
