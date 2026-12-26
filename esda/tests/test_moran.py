@@ -1008,6 +1008,46 @@ class TestMoranLocalRate:
         np.testing.assert_allclose(lm.p_z_sim[0], 0.4892187730835096)
 
 
+class TestMoranLocalIslandWeight:
+    """`island_weight` has to reach the conditional randomization."""
+
+    adjacency = {"a": ["b", "c"], "b": ["a", "c"], "c": ["a", "b"], "island": []}
+    x = np.array([1.0, 5.0, 3.0, 9.0])
+    y = np.array([8.0, 2.0, 7.0, 4.0])
+
+    @pytest.fixture(params=["W", "Graph"])
+    def w(self, request):
+        w = libpysal.weights.W(self.adjacency, silence_warnings=True)
+        return w if request.param == "W" else libpysal.graph.Graph.from_W(w)
+
+    @pytest.mark.parametrize("statistic", ["univariate", "bivariate", "rate"])
+    def test_island_weight(self, w, statistic):
+        cls, data = {
+            "univariate": (moran.Moran_Local, (self.y,)),
+            "bivariate": (moran.Moran_Local_BV, (self.x, self.y)),
+            "rate": (moran.Moran_Local_Rate, (self.x, self.y * 10)),
+        }[statistic]
+
+        def simulate(**kwargs):
+            lm = cls(
+                *data, w, permutations=9, seed=SEED, alternative="two-sided", **kwargs
+            )
+            # the observed statistic of an island does not depend on the weight
+            np.testing.assert_array_equal(lm.Is[3], 0)
+            return lm.sim
+
+        default = simulate()
+        ones = simulate(island_weight=1)
+        nans = simulate(island_weight=np.nan)
+
+        np.testing.assert_array_equal(default[:, 3], 0)
+        assert (ones[:, 3] != 0).all()
+        assert np.isnan(nans[:, 3]).all()
+        # everything that has a neighbor is not affected
+        np.testing.assert_array_equal(ones[:, :3], default[:, :3])
+        np.testing.assert_array_equal(nans[:, :3], default[:, :3])
+
+
 def _fetch_map_string(m):
     out = m._parent.render()
     out_str = "".join(out.split())

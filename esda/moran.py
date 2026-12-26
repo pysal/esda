@@ -1139,7 +1139,7 @@ class Moran_Local:
         n_jobs=1,
         keep_simulations=True,
         seed=None,
-        island_weight=0,  # noqa: ARG002 - Unused method argument: `island_weight`
+        island_weight=0,
         alternative=None,
     ):
         y = np.asarray(y).flatten()
@@ -1178,6 +1178,7 @@ class Moran_Local:
                 n_jobs=n_jobs,
                 stat_func=_moran_local_crand,
                 seed=seed,
+                island_weight=island_weight,
                 alternative=alternative,
             )
             self.sim = np.transpose(self.rlisas)
@@ -1615,7 +1616,7 @@ class Moran_Local_BV:
         n_jobs=1,
         keep_simulations=True,
         seed=None,
-        island_weight=0,  # noqa: ARG002 - Unused method argument: `island_weight`
+        island_weight=0,
         alternative=None,
     ):
         x = np.asarray(x).flatten()
@@ -1660,6 +1661,7 @@ class Moran_Local_BV:
                 n_jobs=n_jobs,
                 stat_func=_moran_local_bv_crand,
                 seed=seed,
+                island_weight=island_weight,
                 alternative=alternative,
             )
             self.sim = np.transpose(self.rlisas)
@@ -2018,7 +2020,7 @@ class Moran_Local_Rate(Moran_Local):
         n_jobs=1,
         keep_simulations=True,
         seed=None,
-        island_weight=0,  # noqa: ARG002 - Unused method argument: `island_weight`
+        island_weight=0,
         alternative=None,
     ):
         e = np.asarray(e).flatten()
@@ -2034,6 +2036,7 @@ class Moran_Local_Rate(Moran_Local):
             n_jobs=n_jobs,
             keep_simulations=keep_simulations,
             seed=seed,
+            island_weight=island_weight,
             alternative=alternative,
         )
 
