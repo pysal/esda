@@ -100,5 +100,53 @@ def test_lowess_precomputed():
 
     assert_array_almost_equal(
         corr.lowess.iloc[:5],
-        [0.07460634, 0.05469855, 0.02606339, 0.02323869, 0.01068146],
+        [0.07425569, 0.05474335, 0.02604285, 0.02314604, 0.01063095],
     )
+
+
+@pytest.mark.skipif(statsmodels is None, reason="lowess requires statsmodels")
+def test_lowess_precomputed_matches_metric():
+    # the same distances must give the same correlogram, however they are supplied
+    coords = get_points_array(sac.geometry.centroid)
+
+    from_metric = correlogram(
+        sac.geometry.centroid, sac.HH_INC, support=dsupport, statistic="lowess"
+    )
+    from_matrix = correlogram(
+        sac.geometry.centroid,
+        sac.HH_INC,
+        support=dsupport,
+        statistic="lowess",
+        stat_kwargs=dict(
+            metric="precomputed", coordinates=spatial.distance.cdist(coords, coords)
+        ),
+    )
+
+    assert_array_almost_equal(from_matrix.lowess, from_metric.lowess)
+
+
+@pytest.mark.skipif(statsmodels is None, reason="lowess requires statsmodels")
+@pytest.mark.parametrize("symmetric", [True, False])
+def test_lowess_precomputed_ignores_diagonal(symmetric):
+    # observations are not paired with themselves, so the diagonal is irrelevant
+    subset = sac.iloc[:60]
+    coords = get_points_array(subset.geometry.centroid)
+    D = spatial.distance.cdist(coords, coords)
+    if not symmetric:
+        D[np.triu_indices_from(D, k=1)] *= 1.1
+    D_diagonal = D.copy()
+    np.fill_diagonal(D_diagonal, 1000)
+
+    # fix the bandwidth, since its default depends on the distances in range
+    zero, nonzero = (
+        correlogram(
+            subset.geometry.centroid,
+            subset.HH_INC,
+            support=dsupport,
+            statistic="lowess",
+            stat_kwargs=dict(metric="precomputed", coordinates=d, frac=0.2),
+        ).lowess
+        for d in (D, D_diagonal)
+    )
+
+    assert_array_almost_equal(zero, nonzero)

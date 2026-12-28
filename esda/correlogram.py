@@ -291,16 +291,11 @@ def _lowess_correlogram(
 
     lowess_args.setdefault("frac", bin_frac)
 
-    if metric != "precomputed":
+    # an observation is never paired with itself, so always leave out the diagonal
+    if metric != "precomputed" or linalg.issymmetric(d):
         row, col = np.triu_indices_from(cov, k=1)
-        smooth = lowess(cov[row, col], d[row, col], xvals=xvals, **lowess_args)
     else:  # can't use upper triangle if d is not symmetric
-        if linalg.issymmetric(d):
-            row, col = np.triu_indices_from(cov)
-            smooth = lowess(cov[row, col], d[row, col], xvals=xvals, **lowess_args)
-        else:
-            smooth = lowess(
-                endog=cov.flatten(), exog=d.flatten(), xvals=xvals, **lowess_args
-            )
+        row, col = np.nonzero(~np.eye(n_samples, dtype=bool))
+    smooth = lowess(cov[row, col], d[row, col], xvals=xvals, **lowess_args)
 
     return pd.DataFrame(smooth, index=xvals, columns=["lowess"])
