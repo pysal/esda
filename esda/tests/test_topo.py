@@ -6,6 +6,7 @@ import pandas
 import pytest
 from libpysal import examples, weights
 from packaging.version import Version
+from sklearn.metrics.pairwise import haversine_distances
 
 from ..topo import isolation, prominence, to_elevation
 
@@ -74,6 +75,20 @@ class TestTopo:
         numpy.testing.assert_array_equal(default, retvals.isolation)
         assert not numpy.allclose(default, metrics)
         assert not numpy.allclose(default, middle)
+
+    def test_isolation_haversine(self):
+        pytest.importorskip("rtree")
+
+        # (longitude, latitude) of Delhi, Mumbai and Colombo
+        points = numpy.array([[77.21, 28.61], [72.88, 19.08], [79.86, 6.93]])
+
+        iso = isolation(
+            numpy.array([3, 2, 1]), points, metric="haversine", return_all=True
+        )
+
+        assert iso.parent_index.tolist()[1:] == [0, 1]
+        expected = haversine_distances(numpy.radians(points[:, ::-1]))[[1, 2], [0, 1]]
+        numpy.testing.assert_allclose(iso.isolation[1:], expected * 6371)
 
     def test_isolation_valid(self):
         # results should be valid

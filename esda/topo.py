@@ -1,6 +1,7 @@
 import numpy
 import pandas
 from libpysal import graph, weights
+from libpysal.cg import harcdist
 from scipy.sparse import csr_matrix
 from scipy.spatial import distance
 from scipy.stats import mode as most_common_value
@@ -26,21 +27,6 @@ def _resolve_metric(X, coordinates, metric):
     if callable(metric):
         distance_func = metric
     elif metric.lower() == "haversine":
-        try:
-            from numba import autojit
-        except ImportError:
-
-            def autojit(func):
-                return func
-
-        @autojit
-        def harcdist(p1, p2):
-            """Compute the kernel of haversine"""
-            x = numpy.sin(p2[1] - p1[1] / 2) ** 2
-            cosp1, cosp2 = numpy.cos(p1[1]), numpy.cos(p2[1])
-            y = cosp2 * cosp1 * numpy.sin((p2[0] - p1[0]) / 2) ** 2
-            return 2 * numpy.arcsin(numpy.sqrt(x + y))
-
         distance_func = harcdist
     elif metric.lower() == "precomputed":
         # so, in this case, coordinates is actually distance matrix of some kind
@@ -106,6 +92,8 @@ def isolation(
         name of distance metric in scipy.spatial.distance, or function, that can be
         used to compute distances between locations. If 'precomputed', ad-hoc function
         will be defined to look up distances between points instead.
+        If 'haversine', coordinates should be (longitude, latitude) pairs in decimal
+        degrees and distances are in kilometers.
     middle : string or callable (default: 'mean')
         method to define the elevation of points. See to_elevation for more details.
     return_all : bool (default: False)
