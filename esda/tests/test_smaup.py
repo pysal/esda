@@ -27,6 +27,29 @@ class TestSmaup:
         assert pytest.approx(sm.critical_1) == 0.3157950666666666
         assert sm.summary == "Pseudo p-value > 0.10 (H0 is not rejected)"
 
+    @pytest.mark.parametrize(
+        "rho,expected",
+        [
+            (-0.8, 0.08023),
+            (-0.6, 0.12492),
+            (-0.4, 0.13796),
+            (-0.15, 0.16932),
+            (0.15, 0.21088),
+            (0.4, 0.23497),
+            (0.6, 0.37226),
+            (0.8, 0.22532),
+            (1.0, 0.22532),
+            (1.2, 0.22532),
+        ],
+    )
+    def test_rho_on_boundary(self, rho, expected):
+        # n=100 is a column of the critical-value tables, so the result
+        # is the table entry for the row the boundary belongs to. Exact
+        # boundaries use the row with the larger absolute rho, and
+        # rho >= 1 uses the last row instead of falling through.
+        sm = Smaup(n=100, k=50, rho=rho)
+        assert sm.critical_05 == pytest.approx(expected)
+
     def test_sids(self):
         w = libpysal.io.open(libpysal.examples.get_path("sids2.gal")).read()
         f = libpysal.io.open(libpysal.examples.get_path("sids2.dbf"))
