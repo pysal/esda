@@ -181,21 +181,24 @@ class Smaup:
         smaup = L / (1 + eta * (np.exp(rho * tau)))
         self.smaup = smaup
 
-        if 0.8 < rho < 1.0:
+        # Each boundary belongs to exactly one interval: the one whose
+        # table row has the larger absolute rho. Values beyond the table
+        # (rho >= 1 or rho <= -0.8) use the nearest end row.
+        if rho >= 0.8:
             r = 0.9
-        elif 0.6 < rho < 0.8:
+        elif rho >= 0.6:
             r = 0.7
-        elif 0.4 < rho < 0.6:
+        elif rho >= 0.4:
             r = 0.5
-        elif 0.15 < rho < 0.4:
+        elif rho >= 0.15:
             r = 0.3
-        elif -0.15 < rho < 0.15:
+        elif rho > -0.15:
             r = 0
-        elif -0.4 < rho < -0.15:
+        elif rho > -0.4:
             r = -0.3
-        elif -0.6 < rho < -0.4:
+        elif rho > -0.6:
             r = -0.5
-        elif -0.8 < rho < -0.6:
+        elif rho > -0.8:
             r = -0.7
         else:
             r = -0.9
